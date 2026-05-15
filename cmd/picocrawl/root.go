@@ -12,5 +12,6 @@ func newRootCmd(version string) *cobra.Command {
 		SilenceErrors: true,
 		Version:       version,
 	}
+	cmd.AddCommand(newCrawlCmd())
 	return cmd
 }
