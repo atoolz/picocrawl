@@ -35,3 +35,38 @@ func TestSaveAndGetPage(t *testing.T) {
 		t.Fatalf("got=%+v", got)
 	}
 }
+
+func TestRunsLifecycle(t *testing.T) {
+	s := openTemp(t)
+	defer s.Close()
+	ctx := context.Background()
+	id, err := s.CreateRun(ctx, `{"foo":1}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.AddRunURLs(ctx, id, []string{"https://a", "https://b"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.UpdateRunURL(ctx, id, "https://a", "done", ""); err != nil {
+		t.Fatal(err)
+	}
+	pending, err := s.PendingRunURLs(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(pending) != 1 || pending[0] != "https://b" {
+		t.Fatalf("pending=%v", pending)
+	}
+	if err := s.FinishRun(ctx, id, "done"); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func openTemp(t *testing.T) *Storage {
+	t.Helper()
+	s, err := Open(filepath.Join(t.TempDir(), "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
