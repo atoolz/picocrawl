@@ -16,5 +16,6 @@ func newRootCmd(version string) *cobra.Command {
 	cmd.AddCommand(newServeCmd())
 	cmd.AddCommand(newExtractCmd())
 	cmd.AddCommand(newMCPCmd())
+	cmd.AddCommand(newRunsCmd())
 	return cmd
 }

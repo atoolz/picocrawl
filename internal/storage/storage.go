@@ -30,3 +30,6 @@ func Open(path string) (*Storage, error) {
 
 // Close closes the underlying database connection.
 func (s *Storage) Close() error { return s.db.Close() }
+
+// DB exposes the underlying database handle for ad-hoc queries.
+func (s *Storage) DB() *sql.DB { return s.db }
