@@ -1,10 +1,15 @@
 package main
 
 import (
+	"bufio"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -18,14 +23,17 @@ import (
 
 func newCrawlCmd() *cobra.Command {
 	var (
-		cache     bool
-		timeout   time.Duration
-		userAgent string
+		cache       bool
+		timeout     time.Duration
+		userAgent   string
+		fromFile    string
+		outDir      string
+		concurrency int
 	)
 	cmd := &cobra.Command{
-		Use:   "crawl <url>",
+		Use:   "crawl [url]",
 		Short: "Fetch a URL and print LLM-ready Markdown",
-		Args:  cobra.ExactArgs(1),
+		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			home, _ := os.UserHomeDir()
 			dbPath := filepath.Join(home, ".picocrawl", "picocrawl.db")
@@ -43,16 +51,79 @@ func newCrawlCmd() *cobra.Command {
 			})
 			ctx, cancel := context.WithTimeout(cmd.Context(), timeout+5*time.Second)
 			defer cancel()
-			res, err := e.Run(ctx, engine.Request{URL: args[0], Cache: cache})
+
+			var urls []string
+			if fromFile == "" && len(args) == 1 {
+				urls = []string{args[0]}
+			} else {
+				urls = readURLs(fromFile, args)
+			}
+			if len(urls) == 0 {
+				return fmt.Errorf("no URLs provided")
+			}
+			if len(urls) == 1 && outDir == "" {
+				res, err := e.Run(ctx, engine.Request{URL: urls[0], Cache: cache})
+				if err != nil {
+					return err
+				}
+				fmt.Fprint(cmd.OutOrStdout(), res.Markdown)
+				return nil
+			}
+			results, err := e.RunBatch(ctx, urls, engine.BatchOptions{Concurrency: concurrency, Cache: cache})
 			if err != nil {
 				return err
 			}
-			fmt.Fprint(cmd.OutOrStdout(), res.Markdown)
+			if outDir != "" {
+				if err := os.MkdirAll(outDir, 0o755); err != nil {
+					return err
+				}
+				for _, r := range results {
+					sum := sha256.Sum256([]byte(r.URL))
+					name := hex.EncodeToString(sum[:]) + ".md"
+					if err := os.WriteFile(filepath.Join(outDir, name), []byte(r.Markdown), 0o644); err != nil {
+						return err
+					}
+				}
+			} else {
+				enc := json.NewEncoder(cmd.OutOrStdout())
+				for _, r := range results {
+					_ = enc.Encode(r)
+				}
+			}
 			return nil
 		},
 	}
 	cmd.Flags().BoolVar(&cache, "cache", true, "use SQLite cache")
 	cmd.Flags().DurationVar(&timeout, "timeout", 30*time.Second, "per-request timeout")
 	cmd.Flags().StringVar(&userAgent, "user-agent", "picocrawl/0.x", "User-Agent header")
+	cmd.Flags().StringVarP(&fromFile, "file", "f", "", "read URLs from file (- = stdin)")
+	cmd.Flags().StringVarP(&outDir, "out", "o", "", "write each URL to <out>/<sha256>.md")
+	cmd.Flags().IntVar(&concurrency, "concurrency", 4, "worker pool size")
 	return cmd
+}
+
+func readURLs(from string, fallback []string) []string {
+	if from == "-" {
+		sc := bufio.NewScanner(os.Stdin)
+		var out []string
+		for sc.Scan() {
+			line := strings.TrimSpace(sc.Text())
+			if line != "" {
+				out = append(out, line)
+			}
+		}
+		return out
+	}
+	if from != "" {
+		b, _ := os.ReadFile(from)
+		var out []string
+		for _, line := range strings.Split(string(b), "\n") {
+			line = strings.TrimSpace(line)
+			if line != "" {
+				out = append(out, line)
+			}
+		}
+		return out
+	}
+	return fallback
 }
