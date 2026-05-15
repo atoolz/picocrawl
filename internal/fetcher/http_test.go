@@ -40,3 +40,19 @@ func TestHTTPFetcher_RespectsUserAgent(t *testing.T) {
 		t.Fatalf("ua=%q", got)
 	}
 }
+
+func TestHTTPFetcher_UARotation(t *testing.T) {
+	seen := map[string]bool{}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		seen[r.Header.Get("User-Agent")] = true
+	}))
+	defer srv.Close()
+	f := NewHTTP(HTTPOptions{UserAgents: []string{"a/1", "b/2", "c/3"}})
+	ctx := context.Background()
+	for i := 0; i < 9; i++ {
+		_, _ = f.Fetch(ctx, srv.URL, nil)
+	}
+	if len(seen) < 2 {
+		t.Fatalf("expected rotation, seen=%v", seen)
+	}
+}

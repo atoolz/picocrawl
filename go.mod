@@ -15,6 +15,8 @@ require (
 	github.com/mark3labs/mcp-go v0.54.0
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.2
 	github.com/spf13/cobra v1.10.2
+	github.com/temoto/robotstxt v1.1.2
+	golang.org/x/time v0.15.0
 	modernc.org/sqlite v1.50.1
 )
 
