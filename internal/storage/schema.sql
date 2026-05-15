@@ -32,3 +32,12 @@ CREATE TABLE IF NOT EXISTS run_urls (
   PRIMARY KEY (run_id, url)
 );
 CREATE INDEX IF NOT EXISTS idx_run_urls_status ON run_urls(run_id, status);
+
+CREATE TABLE IF NOT EXISTS extractions (
+  url           TEXT NOT NULL,
+  schema_name   TEXT NOT NULL,
+  llm_name      TEXT,
+  result_json   TEXT,
+  created_at    INTEGER,
+  PRIMARY KEY (url, schema_name)
+);

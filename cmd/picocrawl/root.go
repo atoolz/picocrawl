@@ -14,5 +14,6 @@ func newRootCmd(version string) *cobra.Command {
 	}
 	cmd.AddCommand(newCrawlCmd())
 	cmd.AddCommand(newServeCmd())
+	cmd.AddCommand(newExtractCmd())
 	return cmd
 }
