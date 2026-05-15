@@ -1,0 +1,28 @@
+version: 2
+project_name: picocrawl
+builds:
+  - id: picocrawl
+    main: ./cmd/picocrawl
+    flags: [-trimpath]
+    ldflags:
+      - -s -w -X main.version={{.Version}}
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+archives:
+  - formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}"
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+checksum:
+  name_template: "checksums.txt"
+brews:
+  - repository:
+      owner: picocrawl
+      name: homebrew-tap
+    homepage: https://picocrawl.dev
+    description: Tiny LLM-friendly web crawler
+release:
+  github:
+    owner: picocrawl
+    name: picocrawl
