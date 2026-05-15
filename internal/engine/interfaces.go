@@ -1,0 +1,32 @@
+package engine
+
+import "context"
+
+type Fetcher interface {
+	Fetch(ctx context.Context, url string, headers map[string]string) (FetchedPage, error)
+}
+
+type FetchedPage struct {
+	URL         string
+	Status      int
+	ContentType string
+	Body        []byte
+}
+
+type Parser interface {
+	Parse(html []byte, baseURL string) (ParsedPage, error)
+}
+
+type ParsedPage struct {
+	Cleaned []byte
+	Meta    PageMeta
+}
+
+type MarkdownConverter interface {
+	Convert(cleaned []byte) (string, error)
+}
+
+type Storage interface {
+	GetPage(ctx context.Context, url string) (*Result, error)
+	SavePage(ctx context.Context, r *Result, html []byte) error
+}
