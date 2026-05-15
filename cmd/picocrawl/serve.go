@@ -18,7 +18,7 @@ import (
 )
 
 func newServeCmd() *cobra.Command {
-	var bind, token string
+	var bind, token, browserName string
 	cmd := &cobra.Command{
 		Use:   "serve",
 		Short: "Run REST API server",
@@ -30,12 +30,31 @@ func newServeCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			e := engine.New(engine.Deps{
+			cfg := loadConfigOrEmpty()
+			deps := engine.Deps{
 				HTTP:     fetcher.NewHTTP(fetcher.HTTPOptions{}),
 				Parser:   parser.New(),
 				Markdown: markdown.New(),
 				Storage:  st,
-			})
+			}
+			if browserName != "" {
+				var endpoint string
+				for _, b := range cfg.Browsers {
+					if b.Name == browserName {
+						endpoint = b.CDP
+						break
+					}
+				}
+				if endpoint == "" {
+					return fmt.Errorf("browser %q not in config", browserName)
+				}
+				cdp, err := fetcher.NewCDP(fetcher.CDPOptions{Endpoint: endpoint})
+				if err != nil {
+					return err
+				}
+				deps.CDP = cdp
+			}
+			e := engine.New(deps)
 			handler := server.NewREST(e, server.RESTOptions{AuthToken: token})
 			srv := &http.Server{Addr: bind, Handler: handler, ReadHeaderTimeout: 5 * time.Second}
 			fmt.Fprintf(cmd.OutOrStdout(), "picocrawl serve on %s\n", bind)
@@ -44,5 +63,6 @@ func newServeCmd() *cobra.Command {
 	}
 	cmd.Flags().StringVar(&bind, "bind", ":8080", "address to bind")
 	cmd.Flags().StringVar(&token, "auth-token", os.Getenv("PICOCRAWL_TOKEN"), "bearer token")
+	cmd.Flags().StringVar(&browserName, "browser", "", "browser config name (cdp endpoint)")
 	return cmd
 }

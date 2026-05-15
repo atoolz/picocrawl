@@ -29,6 +29,7 @@ func newCrawlCmd() *cobra.Command {
 		fromFile    string
 		outDir      string
 		concurrency int
+		browserName string
 	)
 	cmd := &cobra.Command{
 		Use:   "crawl [url]",
@@ -43,12 +44,31 @@ func newCrawlCmd() *cobra.Command {
 				return err
 			}
 			defer st.Close()
-			e := engine.New(engine.Deps{
+			cfg := loadConfigOrEmpty()
+			deps := engine.Deps{
 				HTTP:     fetcher.NewHTTP(fetcher.HTTPOptions{UserAgent: userAgent, Timeout: timeout}),
 				Parser:   parser.New(),
 				Markdown: markdown.New(),
 				Storage:  st,
-			})
+			}
+			if browserName != "" {
+				var endpoint string
+				for _, b := range cfg.Browsers {
+					if b.Name == browserName {
+						endpoint = b.CDP
+						break
+					}
+				}
+				if endpoint == "" {
+					return fmt.Errorf("browser %q not in config", browserName)
+				}
+				cdp, err := fetcher.NewCDP(fetcher.CDPOptions{Endpoint: endpoint, Timeout: timeout})
+				if err != nil {
+					return err
+				}
+				deps.CDP = cdp
+			}
+			e := engine.New(deps)
 			ctx, cancel := context.WithTimeout(cmd.Context(), timeout+5*time.Second)
 			defer cancel()
 
@@ -62,14 +82,14 @@ func newCrawlCmd() *cobra.Command {
 				return fmt.Errorf("no URLs provided")
 			}
 			if len(urls) == 1 && outDir == "" {
-				res, err := e.Run(ctx, engine.Request{URL: urls[0], Cache: cache})
+				res, err := e.Run(ctx, engine.Request{URL: urls[0], Cache: cache, UseBrowser: browserName})
 				if err != nil {
 					return err
 				}
 				fmt.Fprint(cmd.OutOrStdout(), res.Markdown)
 				return nil
 			}
-			results, err := e.RunBatch(ctx, urls, engine.BatchOptions{Concurrency: concurrency, Cache: cache})
+			results, err := e.RunBatch(ctx, urls, engine.BatchOptions{Concurrency: concurrency, Cache: cache, UseBrowser: browserName})
 			if err != nil {
 				return err
 			}
@@ -99,6 +119,7 @@ func newCrawlCmd() *cobra.Command {
 	cmd.Flags().StringVarP(&fromFile, "file", "f", "", "read URLs from file (- = stdin)")
 	cmd.Flags().StringVarP(&outDir, "out", "o", "", "write each URL to <out>/<sha256>.md")
 	cmd.Flags().IntVar(&concurrency, "concurrency", 4, "worker pool size")
+	cmd.Flags().StringVar(&browserName, "browser", "", "browser config name (cdp endpoint)")
 	return cmd
 }
 
