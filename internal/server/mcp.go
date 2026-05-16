@@ -48,11 +48,11 @@ func NewMCP(eng *engine.Engine) *server.MCPServer {
 			if err != nil {
 				return mcp.NewToolResultError(err.Error()), nil
 			}
-			res, err := eng.Run(ctx, engine.Request{URL: url, Cache: true})
+			res, err := eng.GetCached(ctx, url)
 			if err != nil {
 				return mcp.NewToolResultError(err.Error()), nil
 			}
-			if !res.FromCache {
+			if res == nil {
 				return mcp.NewToolResultError(fmt.Sprintf("not in cache: %s", url)), nil
 			}
 			return mcp.NewToolResultText(res.Markdown), nil

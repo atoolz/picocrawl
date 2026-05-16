@@ -5,6 +5,8 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"time"
+
+	"github.com/picocrawl/picocrawl/internal/engine"
 )
 
 func newRunID() string {
@@ -21,7 +23,7 @@ func (s *Storage) CreateRun(ctx context.Context, configJSON string) (string, err
 	return id, err
 }
 
-func (s *Storage) AddRunURLs(ctx context.Context, runID string, urls []string) error {
+func (s *Storage) AddRunURLs(ctx context.Context, runID string, urls []string, depth int) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -29,8 +31,8 @@ func (s *Storage) AddRunURLs(ctx context.Context, runID string, urls []string) e
 	defer tx.Rollback()
 	for _, u := range urls {
 		if _, err := tx.ExecContext(ctx,
-			`INSERT OR IGNORE INTO run_urls(run_id, url, status) VALUES(?,?, 'pending')`,
-			runID, u); err != nil {
+			`INSERT OR IGNORE INTO run_urls(run_id, url, status, depth) VALUES(?,?, 'pending', ?)`,
+			runID, u, depth); err != nil {
 			return err
 		}
 	}
@@ -44,20 +46,20 @@ func (s *Storage) UpdateRunURL(ctx context.Context, runID, url, status, errMsg s
 	return err
 }
 
-func (s *Storage) PendingRunURLs(ctx context.Context, runID string) ([]string, error) {
+func (s *Storage) PendingRunURLs(ctx context.Context, runID string) ([]engine.RunURL, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT url FROM run_urls WHERE run_id=? AND status='pending'`, runID)
+		`SELECT url, depth FROM run_urls WHERE run_id=? AND status='pending'`, runID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var out []string
+	var out []engine.RunURL
 	for rows.Next() {
-		var u string
-		if err := rows.Scan(&u); err != nil {
+		var ru engine.RunURL
+		if err := rows.Scan(&ru.URL, &ru.Depth); err != nil {
 			return nil, err
 		}
-		out = append(out, u)
+		out = append(out, ru)
 	}
 	return out, rows.Err()
 }

@@ -18,6 +18,13 @@ type Result struct {
 	Status    int
 	FetchedAt time.Time
 	FromCache bool
+	Error     string `json:"error,omitempty"`
+}
+
+// RunURL is a URL queued in a tracked run together with its crawl depth.
+type RunURL struct {
+	URL   string
+	Depth int
 }
 
 type PageMeta struct {

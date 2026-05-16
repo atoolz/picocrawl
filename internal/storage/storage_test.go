@@ -44,7 +44,7 @@ func TestRunsLifecycle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.AddRunURLs(ctx, id, []string{"https://a", "https://b"}); err != nil {
+	if err := s.AddRunURLs(ctx, id, []string{"https://a", "https://b"}, 0); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.UpdateRunURL(ctx, id, "https://a", "done", ""); err != nil {
@@ -54,7 +54,7 @@ func TestRunsLifecycle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(pending) != 1 || pending[0] != "https://b" {
+	if len(pending) != 1 || pending[0].URL != "https://b" {
 		t.Fatalf("pending=%v", pending)
 	}
 	if err := s.FinishRun(ctx, id, "done"); err != nil {

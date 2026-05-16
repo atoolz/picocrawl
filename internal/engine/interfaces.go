@@ -29,7 +29,7 @@ type MarkdownConverter interface {
 type Storage interface {
 	GetPage(ctx context.Context, url string) (*Result, error)
 	SavePage(ctx context.Context, r *Result, html []byte) error
-	AddRunURLs(ctx context.Context, runID string, urls []string) error
+	AddRunURLs(ctx context.Context, runID string, urls []string, depth int) error
 	UpdateRunURL(ctx context.Context, runID, url, status, errMsg string) error
-	PendingRunURLs(ctx context.Context, runID string) ([]string, error)
+	PendingRunURLs(ctx context.Context, runID string) ([]RunURL, error)
 }

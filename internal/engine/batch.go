@@ -30,6 +30,9 @@ func (e *Engine) RunBatch(ctx context.Context, urls []string, opts BatchOptions)
 			defer wg.Done()
 			defer func() { <-sem }()
 			r, err := e.Run(ctx, Request{URL: u, Cache: opts.Cache, UseBrowser: opts.UseBrowser})
+			if err != nil {
+				r = Result{URL: u, Error: err.Error()}
+			}
 			out[i] = r
 			errs[i] = err
 		}(i, u)

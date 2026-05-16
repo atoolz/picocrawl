@@ -64,3 +64,12 @@ func (e *Engine) Run(ctx context.Context, req Request) (Result, error) {
 
 	return res, nil
 }
+
+// GetCached returns a cached page without crawling. It returns (nil, nil)
+// when the URL is not present in storage.
+func (e *Engine) GetCached(ctx context.Context, url string) (*Result, error) {
+	if e.deps.Storage == nil {
+		return nil, nil
+	}
+	return e.deps.Storage.GetPage(ctx, url)
+}
