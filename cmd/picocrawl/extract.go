@@ -21,6 +21,7 @@ import (
 
 func newExtractCmd() *cobra.Command {
 	var schemaPath, llmName string
+	var timeout time.Duration
 	cmd := &cobra.Command{
 		Use:   "extract <url>",
 		Short: "Crawl URL then extract structured JSON via LLM + schema",
@@ -52,7 +53,7 @@ func newExtractCmd() *cobra.Command {
 				Markdown: markdown.New(),
 				Storage:  st,
 			})
-			ctx, cancel := context.WithTimeout(cmd.Context(), 90*time.Second)
+			ctx, cancel := context.WithTimeout(cmd.Context(), timeout)
 			defer cancel()
 			res, err := e.Run(ctx, engine.Request{URL: args[0], Cache: true})
 			if err != nil {
@@ -71,6 +72,7 @@ func newExtractCmd() *cobra.Command {
 	}
 	cmd.Flags().StringVar(&schemaPath, "schema", "", "JSON Schema file (required)")
 	cmd.Flags().StringVar(&llmName, "llm", "openai", "llm name from config")
+	cmd.Flags().DurationVar(&timeout, "timeout", 5*time.Minute, "overall timeout for crawl + LLM extraction")
 	_ = cmd.MarkFlagRequired("schema")
 	return cmd
 }
