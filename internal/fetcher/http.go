@@ -21,7 +21,10 @@ type HTTPOptions struct {
 	Timeout       time.Duration
 	RatePerHost   float64
 	RespectRobots bool
+	MaxBodyBytes  int64
 }
+
+const defaultMaxBodyBytes = 10 << 20 // 10 MiB
 
 type HTTP struct {
 	opts   HTTPOptions
@@ -38,6 +41,9 @@ func NewHTTP(opts HTTPOptions) *HTTP {
 	}
 	if opts.UserAgent == "" {
 		opts.UserAgent = "picocrawl/0"
+	}
+	if opts.MaxBodyBytes <= 0 {
+		opts.MaxBodyBytes = defaultMaxBodyBytes
 	}
 	return &HTTP{opts: opts, cli: &http.Client{Timeout: opts.Timeout}}
 }
@@ -171,9 +177,13 @@ func (h *HTTP) Fetch(ctx context.Context, rawURL string, headers map[string]stri
 		return engine.FetchedPage{}, err
 	}
 	defer resp.Body.Close()
-	body, err := io.ReadAll(resp.Body)
+	limit := h.opts.MaxBodyBytes
+	body, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
 	if err != nil {
 		return engine.FetchedPage{}, err
+	}
+	if int64(len(body)) > limit {
+		return engine.FetchedPage{}, fmt.Errorf("response body exceeds %d bytes: %s", limit, rawURL)
 	}
 	return engine.FetchedPage{
 		URL:         rawURL,

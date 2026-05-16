@@ -27,6 +27,23 @@ func TestHTTPFetcher_OK(t *testing.T) {
 	}
 }
 
+func TestHTTPFetcher_BodySizeCap(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write(make([]byte, 2048))
+	}))
+	defer srv.Close()
+
+	f := NewHTTP(HTTPOptions{MaxBodyBytes: 1024})
+	if _, err := f.Fetch(context.Background(), srv.URL, nil); err == nil {
+		t.Fatal("expected error for oversized body")
+	}
+
+	f = NewHTTP(HTTPOptions{MaxBodyBytes: 4096})
+	if _, err := f.Fetch(context.Background(), srv.URL, nil); err != nil {
+		t.Fatalf("body within cap should succeed: %v", err)
+	}
+}
+
 func TestHTTPFetcher_RespectsUserAgent(t *testing.T) {
 	var got string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
