@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os/exec"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -60,12 +61,19 @@ func startChrome(t *testing.T) {
 		"--remote-debugging-port=9222",
 		"--user-data-dir="+t.TempDir(),
 	)
+	// Own process group so cleanup can kill Chrome's renderer/zygote children
+	// too; otherwise they keep writing the user-data-dir and race t.TempDir
+	// removal.
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	if err := cmd.Start(); err != nil {
 		t.Fatalf("start chrome: %v", err)
 	}
 	t.Cleanup(func() {
-		_ = cmd.Process.Kill()
+		_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
 		_, _ = cmd.Process.Wait()
+		// Give the kernel a moment to reap children and release the
+		// user-data-dir before t.TempDir's RemoveAll runs.
+		time.Sleep(200 * time.Millisecond)
 	})
 
 	deadline := time.Now().Add(15 * time.Second)

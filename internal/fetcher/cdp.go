@@ -37,8 +37,12 @@ func NewCDP(opts CDPOptions) (*CDP, error) {
 }
 
 func (c *CDP) Fetch(ctx context.Context, url string, headers map[string]string) (engine.FetchedPage, error) {
+	// One screener per fetch: a page fires many subresource requests, often
+	// to the same hosts, and the screener collapses those into one DNS
+	// lookup per host.
+	screener := &hostScreener{}
 	if !c.opts.AllowPrivateHosts {
-		if err := screenHost(ctx, url); err != nil {
+		if err := screener.screen(ctx, url); err != nil {
 			return engine.FetchedPage{}, err
 		}
 	}
@@ -65,7 +69,7 @@ func (c *CDP) Fetch(ctx context.Context, url string, headers map[string]string) 
 			}
 			go func() {
 				exec := cdp.WithExecutor(tCtx, chromedp.FromContext(tCtx).Target)
-				if err := screenHost(tCtx, paused.Request.URL); err != nil {
+				if err := screener.screen(tCtx, paused.Request.URL); err != nil {
 					mu.Lock()
 					if blocked == nil {
 						blocked = err
@@ -89,7 +93,14 @@ func (c *CDP) Fetch(ctx context.Context, url string, headers map[string]string) 
 		chromedp.WaitReady("body", chromedp.ByQuery),
 		chromedp.OuterHTML("html", &html),
 	)
+	if !c.opts.AllowPrivateHosts {
+		actions = append(actions, fetch.Disable())
+	}
 
+	// A blocked subresource (image, script, tracker) is failed in the
+	// interceptor but does not abort the page render, so `blocked` is only
+	// consulted when chromedp.Run itself errors, i.e. when the blocked
+	// request was the navigation itself or a redirect hop of it.
 	if err := chromedp.Run(tCtx, actions...); err != nil {
 		mu.Lock()
 		b := blocked

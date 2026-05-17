@@ -134,9 +134,13 @@ func batchHandler(eng *engine.Engine) http.HandlerFunc {
 		if req.Concurrency > maxBatchConcurrency {
 			req.Concurrency = maxBatchConcurrency
 		}
+		results, err := eng.RunBatch(r.Context(), req.URLs, engine.BatchOptions{Concurrency: req.Concurrency, Cache: true})
+		if err != nil && len(results) == 0 {
+			http.Error(w, "batch crawl failed", 500)
+			return
+		}
 		w.Header().Set("Content-Type", "application/x-ndjson")
 		flusher, _ := w.(http.Flusher)
-		results, _ := eng.RunBatch(r.Context(), req.URLs, engine.BatchOptions{Concurrency: req.Concurrency, Cache: true})
 		enc := json.NewEncoder(w)
 		for _, res := range results {
 			_ = enc.Encode(res)

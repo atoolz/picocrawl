@@ -29,6 +29,9 @@ func (e *Engine) RunDeep(ctx context.Context, root Request) ([]Result, error) {
 	}{{root.URL, 0}}
 	var out []Result
 	for len(queue) > 0 {
+		if err := ctx.Err(); err != nil {
+			return out, err
+		}
 		if len(out) >= limit {
 			break
 		}
@@ -43,6 +46,11 @@ func (e *Engine) RunDeep(ctx context.Context, root Request) ([]Result, error) {
 			continue
 		}
 		for _, link := range res.Meta.Links {
+			// Stop enqueueing once the queue plus crawled pages can reach
+			// the cap, so a hub page cannot balloon the queue in memory.
+			if len(out)+len(queue) >= limit {
+				break
+			}
 			if seen[link] {
 				continue
 			}
@@ -70,6 +78,9 @@ func (e *Engine) RunDeepTracked(ctx context.Context, runID string, root Request)
 	limit := pageCap(root.MaxPages)
 	crawled := 0
 	for {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		pending, err := e.deps.Storage.PendingRunURLs(ctx, runID)
 		if err != nil || len(pending) == 0 {
 			return err
@@ -77,7 +88,9 @@ func (e *Engine) RunDeepTracked(ctx context.Context, runID string, root Request)
 		cur := pending[0]
 		res, err := e.Run(ctx, Request{URL: cur.URL, Cache: root.Cache, UseBrowser: root.UseBrowser})
 		if err != nil {
-			_ = e.deps.Storage.UpdateRunURL(ctx, runID, cur.URL, "failed", err.Error())
+			// Detach the status write from ctx: if ctx is what failed,
+			// the URL must still leave "pending" or the loop never ends.
+			_ = e.deps.Storage.UpdateRunURL(context.WithoutCancel(ctx), runID, cur.URL, "failed", err.Error())
 			continue
 		}
 		_ = e.deps.Storage.UpdateRunURL(ctx, runID, cur.URL, "done", "")
