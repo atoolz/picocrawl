@@ -1,0 +1,67 @@
+---
+title: picocrawl
+description: A tiny single-binary web crawler that turns URLs into LLM-ready Markdown.
+template: splash
+hero:
+  tagline: The web, as Markdown. One static binary.
+  actions:
+    - text: Get started
+      link: /picocrawl/getting-started/introduction/
+      icon: right-arrow
+    - text: View on GitHub
+      link: https://github.com/andreahlert/picocrawl
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+```text
+$ picocrawl crawl https://example.com
+# Example Domain
+
+This domain is for use in illustrative examples in documents. You may
+use this domain in literature without prior coordination or asking for
+permission.
+
+[More information...](https://www.iana.org/domains/example)
+```
+
+## What it is
+
+<CardGrid>
+	<Card title="One binary" icon="rocket">
+		A single static Go executable. No Python, no Docker, no runtime
+		dependencies. Targets a ~15MB footprint, small enough for a Raspberry Pi.
+	</Card>
+	<Card title="Three surfaces" icon="puzzle">
+		The same executable is a CLI, an HTTP REST server, and an MCP stdio
+		server. Pick the surface that fits your workflow.
+	</Card>
+	<Card title="LLM-ready output" icon="document">
+		Fetches a URL, parses the readable content, and emits clean Markdown
+		ready to drop into a prompt or a RAG pipeline.
+	</Card>
+	<Card title="No embedded engines" icon="setting">
+		JavaScript rendering is delegated to a remote CDP endpoint. Structured
+		extraction is delegated to OpenAI-compatible providers. Nothing heavy
+		ships in the binary.
+	</Card>
+</CardGrid>
+
+## Next
+
+<CardGrid>
+	<Card title="Install" icon="download">
+		[Install picocrawl](/picocrawl/getting-started/installation/) via
+		`go install` or a source build.
+	</Card>
+	<Card title="Quick start" icon="open-book">
+		[Run your first crawl](/picocrawl/getting-started/quick-start/) in under
+		a minute.
+	</Card>
+	<Card title="picocrawl vs crawl4ai" icon="information">
+		[See how it compares](/picocrawl/reference/vs-crawl4ai/) to the Python
+		original.
+	</Card>
+</CardGrid>
