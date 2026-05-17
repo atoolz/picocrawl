@@ -102,15 +102,6 @@ func (h *HTTP) dialContext(ctx context.Context, network, addr string) (net.Conn,
 	return nil, lastErr
 }
 
-// isBlockedIP reports whether ip is loopback, private, link-local, multicast,
-// or unspecified, the address ranges an SSRF attacker would target.
-func isBlockedIP(ip net.IP) bool {
-	return ip.IsLoopback() || ip.IsPrivate() ||
-		ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() ||
-		ip.IsInterfaceLocalMulticast() || ip.IsMulticast() ||
-		ip.IsUnspecified()
-}
-
 func (h *HTTP) pickUA() string {
 	if len(h.opts.UserAgents) > 0 {
 		idx := atomic.AddUint32(&h.rng, 1) % uint32(len(h.opts.UserAgents))

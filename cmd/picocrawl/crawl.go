@@ -18,7 +18,6 @@ import (
 	"github.com/picocrawl/picocrawl/internal/fetcher"
 	"github.com/picocrawl/picocrawl/internal/markdown"
 	"github.com/picocrawl/picocrawl/internal/parser"
-	"github.com/picocrawl/picocrawl/internal/storage"
 )
 
 func newCrawlCmd() *cobra.Command {
@@ -40,15 +39,12 @@ func newCrawlCmd() *cobra.Command {
 		Short: "Fetch a URL and print LLM-ready Markdown",
 		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			home, _ := os.UserHomeDir()
-			dbPath := filepath.Join(home, ".picocrawl", "picocrawl.db")
-			_ = os.MkdirAll(filepath.Dir(dbPath), 0o755)
-			st, err := storage.Open(dbPath)
+			cfg := loadConfigOrEmpty()
+			st, err := openStorage(cfg)
 			if err != nil {
 				return err
 			}
 			defer st.Close()
-			cfg := loadConfigOrEmpty()
 			hopts := httpOptions(cfg, allowPrivate)
 			if cmd.Flags().Changed("user-agent") {
 				hopts.UserAgent = userAgent
@@ -73,7 +69,7 @@ func newCrawlCmd() *cobra.Command {
 				if endpoint == "" {
 					return fmt.Errorf("browser %q not in config", browserName)
 				}
-				cdp, err := fetcher.NewCDP(fetcher.CDPOptions{Endpoint: endpoint, Timeout: timeout})
+				cdp, err := fetcher.NewCDP(fetcher.CDPOptions{Endpoint: endpoint, Timeout: timeout, AllowPrivateHosts: allowPrivate})
 				if err != nil {
 					return err
 				}

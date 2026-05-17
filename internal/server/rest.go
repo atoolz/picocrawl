@@ -30,6 +30,13 @@ func NewREST(eng *engine.Engine, opts RESTOptions) http.Handler {
 	return r
 }
 
+const (
+	maxCrawlBody        = 1 << 20  // 1 MiB
+	maxBatchBody        = 8 << 20  // 8 MiB
+	maxBatchURLs        = 10000
+	maxBatchConcurrency = 64
+)
+
 func writeJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(v)
@@ -39,7 +46,7 @@ func listRunsHandler(eng *engine.Engine) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		runs, err := eng.ListRuns(r.Context())
 		if err != nil {
-			http.Error(w, err.Error(), 500)
+			http.Error(w, "failed to list runs", 500)
 			return
 		}
 		writeJSON(w, runs)
@@ -50,7 +57,7 @@ func getRunHandler(eng *engine.Engine) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		run, err := eng.GetRun(r.Context(), chi.URLParam(r, "id"))
 		if err != nil {
-			http.Error(w, err.Error(), 404)
+			http.Error(w, "run not found", 404)
 			return
 		}
 		writeJSON(w, run)
@@ -61,7 +68,7 @@ func resumeRunHandler(eng *engine.Engine) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		results, err := eng.ResumeRun(r.Context(), chi.URLParam(r, "id"))
 		if err != nil {
-			http.Error(w, err.Error(), 500)
+			http.Error(w, "failed to resume run", 500)
 			return
 		}
 		writeJSON(w, results)
@@ -70,6 +77,7 @@ func resumeRunHandler(eng *engine.Engine) http.HandlerFunc {
 
 func crawlHandler(eng *engine.Engine) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		r.Body = http.MaxBytesReader(w, r.Body, maxCrawlBody)
 		var req struct {
 			URL        string `json:"url"`
 			Browser    string `json:"browser"`
@@ -78,30 +86,53 @@ func crawlHandler(eng *engine.Engine) http.HandlerFunc {
 			MaxPages   int    `json:"max_pages"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, err.Error(), 400)
+			http.Error(w, "invalid request body", 400)
 			return
 		}
-		res, err := eng.Run(r.Context(), engine.Request{
-			URL: req.URL, UseBrowser: req.Browser, MaxDepth: req.Depth, SameDomain: req.SameDomain, MaxPages: req.MaxPages, Cache: true,
-		})
+		if req.URL == "" {
+			http.Error(w, "url is required", 400)
+			return
+		}
+		base := engine.Request{
+			URL: req.URL, UseBrowser: req.Browser, MaxDepth: req.Depth,
+			SameDomain: req.SameDomain, MaxPages: req.MaxPages, Cache: true,
+		}
+		// Depth > 0 is a deep crawl: track it as a run and BFS the site.
+		if req.Depth > 0 {
+			runID, results, err := eng.StartDeepRun(r.Context(), base)
+			if err != nil {
+				http.Error(w, "crawl failed", 500)
+				return
+			}
+			writeJSON(w, map[string]any{"run_id": runID, "results": results})
+			return
+		}
+		res, err := eng.Run(r.Context(), base)
 		if err != nil {
-			http.Error(w, err.Error(), 500)
+			http.Error(w, "crawl failed", 500)
 			return
 		}
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(res)
+		writeJSON(w, res)
 	}
 }
 
 func batchHandler(eng *engine.Engine) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		r.Body = http.MaxBytesReader(w, r.Body, maxBatchBody)
 		var req struct {
 			URLs        []string `json:"urls"`
 			Concurrency int      `json:"concurrency"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, err.Error(), 400)
+			http.Error(w, "invalid request body", 400)
 			return
+		}
+		if len(req.URLs) > maxBatchURLs {
+			http.Error(w, "too many urls", 400)
+			return
+		}
+		if req.Concurrency > maxBatchConcurrency {
+			req.Concurrency = maxBatchConcurrency
 		}
 		w.Header().Set("Content-Type", "application/x-ndjson")
 		flusher, _ := w.(http.Flusher)

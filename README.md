@@ -144,8 +144,8 @@ and link-local targets, so the server cannot be used as an SSRF proxy.
 | Method | Path | Notes |
 |---|---|---|
 | `GET` | `/healthz` | Liveness check, returns `200` |
-| `POST` | `/v1/crawl` | Crawl one URL. Body: `{"url", "browser", "depth", "same_domain", "max_pages"}`. Returns a JSON crawl result |
-| `POST` | `/v1/crawl/batch` | Crawl many URLs. Body: `{"urls", "concurrency"}`. Streams newline-delimited JSON (`application/x-ndjson`) |
+| `POST` | `/v1/crawl` | Crawl a URL. Body: `{"url", "browser", "depth", "same_domain", "max_pages"}`. With `depth` 0 returns one crawl result; with `depth` > 0 it runs a tracked deep crawl and returns `{"run_id", "results"}` |
+| `POST` | `/v1/crawl/batch` | Crawl many URLs. Body: `{"urls", "concurrency"}`. Streams newline-delimited JSON (`application/x-ndjson`). Capped at 10000 URLs and concurrency 64 |
 | `GET` | `/v1/runs` | List recent tracked crawl runs |
 | `GET` | `/v1/runs/{id}` | Fetch a single run by id |
 | `POST` | `/v1/runs/{id}/resume` | Resume a run from its pending URLs |
@@ -161,7 +161,8 @@ picocrawl mcp
 It exposes three tools:
 
 - `crawl_url`, fetch a URL and return LLM-ready Markdown. Parameters: `url`
-  (required), `browser`, `depth`.
+  (required), `browser`, `depth`. With `depth` > 0 it runs a tracked deep
+  crawl and returns `{"run_id", "results"}`.
 - `get_cached`, return cached Markdown for a URL if present. Parameter: `url`
   (required).
 - `list_runs`, list recent tracked crawl runs, newest first. No parameters.

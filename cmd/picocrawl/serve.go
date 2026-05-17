@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"net/http"
 	"os"
-	"path/filepath"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -14,7 +13,6 @@ import (
 	"github.com/picocrawl/picocrawl/internal/markdown"
 	"github.com/picocrawl/picocrawl/internal/parser"
 	"github.com/picocrawl/picocrawl/internal/server"
-	"github.com/picocrawl/picocrawl/internal/storage"
 )
 
 func newServeCmd() *cobra.Command {
@@ -23,14 +21,12 @@ func newServeCmd() *cobra.Command {
 		Use:   "serve",
 		Short: "Run REST API server",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			home, _ := os.UserHomeDir()
-			dbPath := filepath.Join(home, ".picocrawl", "picocrawl.db")
-			_ = os.MkdirAll(filepath.Dir(dbPath), 0o755)
-			st, err := storage.Open(dbPath)
+			cfg := loadConfigOrEmpty()
+			st, err := openStorage(cfg)
 			if err != nil {
 				return err
 			}
-			cfg := loadConfigOrEmpty()
+			defer st.Close()
 			if !cmd.Flags().Changed("auth-token") {
 				if v := os.Getenv("PICOCRAWL_TOKEN"); v != "" {
 					token = v

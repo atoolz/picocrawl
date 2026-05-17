@@ -29,7 +29,16 @@ func NewMCP(eng *engine.Engine, version string) *server.MCPServer {
 			}
 			browser := req.GetString("browser", "")
 			depth := req.GetInt("depth", 0)
-			res, err := eng.Run(ctx, engine.Request{URL: url, UseBrowser: browser, MaxDepth: depth, Cache: true})
+			base := engine.Request{URL: url, UseBrowser: browser, MaxDepth: depth, Cache: true}
+			if depth > 0 {
+				runID, results, err := eng.StartDeepRun(ctx, base)
+				if err != nil {
+					return mcp.NewToolResultError(err.Error()), nil
+				}
+				b, _ := json.Marshal(map[string]any{"run_id": runID, "results": results})
+				return mcp.NewToolResultText(string(b)), nil
+			}
+			res, err := eng.Run(ctx, base)
 			if err != nil {
 				return mcp.NewToolResultError(err.Error()), nil
 			}

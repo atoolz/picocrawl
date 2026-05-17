@@ -63,6 +63,10 @@ func (s *Storage) GetPage(ctx context.Context, url string) (*engine.Result, erro
 
 	_ = htmlGz // stored compressed; callers use Markdown; raw HTML not returned yet
 
+	if s.cacheTTL > 0 && time.Since(time.Unix(fetched, 0)) > s.cacheTTL {
+		return nil, nil
+	}
+
 	var meta engine.PageMeta
 	_ = json.Unmarshal([]byte(metaJSON), &meta)
 

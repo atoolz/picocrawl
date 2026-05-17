@@ -1,9 +1,12 @@
 package storage
 
 import (
+	"context"
 	"database/sql"
 	_ "embed"
 	"fmt"
+	"net/url"
+	"time"
 
 	_ "modernc.org/sqlite"
 )
@@ -13,12 +16,18 @@ var schema string
 
 // Storage wraps a SQLite database and satisfies engine.Storage.
 type Storage struct {
-	db *sql.DB
+	db       *sql.DB
+	cacheTTL time.Duration
 }
 
 // Open opens (or creates) the SQLite database at path and applies the schema.
+// WAL mode plus a busy timeout let concurrent crawls write without hitting
+// "database is locked" errors.
 func Open(path string) (*Storage, error) {
-	db, err := sql.Open("sqlite", path)
+	dsn := path + "?" + url.Values{
+		"_pragma": {"busy_timeout(5000)", "journal_mode(WAL)"},
+	}.Encode()
+	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, err
 	}
@@ -26,6 +35,37 @@ func Open(path string) (*Storage, error) {
 		return nil, fmt.Errorf("schema: %w", err)
 	}
 	return &Storage{db: db}, nil
+}
+
+// SetCacheTTL sets how long a cached page stays fresh. Zero disables expiry.
+func (s *Storage) SetCacheTTL(d time.Duration) { s.cacheTTL = d }
+
+// PruneToSize deletes the oldest pages until the stored page data is within
+// maxMB. maxMB <= 0 disables pruning.
+func (s *Storage) PruneToSize(ctx context.Context, maxMB int) error {
+	if maxMB <= 0 {
+		return nil
+	}
+	maxBytes := int64(maxMB) << 20
+	for {
+		var size sql.NullInt64
+		err := s.db.QueryRowContext(ctx,
+			`SELECT SUM(LENGTH(html)+LENGTH(COALESCE(markdown,''))+LENGTH(COALESCE(meta_json,''))) FROM pages`).Scan(&size)
+		if err != nil {
+			return err
+		}
+		if !size.Valid || size.Int64 <= maxBytes {
+			return nil
+		}
+		res, err := s.db.ExecContext(ctx,
+			`DELETE FROM pages WHERE url IN (SELECT url FROM pages ORDER BY fetched_at ASC LIMIT 64)`)
+		if err != nil {
+			return err
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return nil
+		}
+	}
 }
 
 // Close closes the underlying database connection.

@@ -3,8 +3,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"os"
-	"path/filepath"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -17,14 +15,11 @@ import (
 )
 
 func openEngine() (*engine.Engine, *storage.Storage, error) {
-	home, _ := os.UserHomeDir()
-	dbPath := filepath.Join(home, ".picocrawl", "picocrawl.db")
-	_ = os.MkdirAll(filepath.Dir(dbPath), 0o755)
-	st, err := storage.Open(dbPath)
+	cfg := loadConfigOrEmpty()
+	st, err := openStorage(cfg)
 	if err != nil {
 		return nil, nil, err
 	}
-	cfg := loadConfigOrEmpty()
 	e := engine.New(engine.Deps{
 		HTTP:     fetcher.NewHTTP(httpOptions(cfg, false)),
 		Parser:   parser.New(),

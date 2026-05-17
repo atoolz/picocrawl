@@ -1,12 +1,14 @@
 package main
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/picocrawl/picocrawl/internal/config"
 	"github.com/picocrawl/picocrawl/internal/fetcher"
+	"github.com/picocrawl/picocrawl/internal/storage"
 )
 
 func configPath() string {
@@ -36,6 +38,45 @@ func httpOptions(cfg *config.Config, allowPrivate bool) fetcher.HTTPOptions {
 		RespectRobots:     d.RespectRobots,
 		AllowPrivateHosts: allowPrivate,
 	}
+}
+
+// expandHome resolves a leading ~ in a path to the user's home directory.
+func expandHome(p string) string {
+	if p == "~" || strings.HasPrefix(p, "~/") {
+		if home, err := os.UserHomeDir(); err == nil {
+			return filepath.Join(home, strings.TrimPrefix(strings.TrimPrefix(p, "~"), "/"))
+		}
+	}
+	return p
+}
+
+// dbPath returns the SQLite path: storage.path from config when set,
+// otherwise ~/.picocrawl/picocrawl.db.
+func dbPath(cfg *config.Config) string {
+	if p := cfg.Storage.Path; p != "" {
+		return expandHome(p)
+	}
+	home, _ := os.UserHomeDir()
+	return filepath.Join(home, ".picocrawl", "picocrawl.db")
+}
+
+// openStorage opens the SQLite store at the configured path, applies the
+// cache TTL, and prunes to the configured size budget.
+func openStorage(cfg *config.Config) (*storage.Storage, error) {
+	path := dbPath(cfg)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return nil, err
+	}
+	st, err := storage.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	st.SetCacheTTL(cfg.Storage.CacheTTL)
+	if err := st.PruneToSize(context.Background(), cfg.Storage.MaxSizeMB); err != nil {
+		st.Close()
+		return nil, err
+	}
+	return st, nil
 }
 
 // isLoopbackBind reports whether a serve bind address is loopback-only.

@@ -16,7 +16,6 @@ import (
 	"github.com/picocrawl/picocrawl/internal/llm"
 	"github.com/picocrawl/picocrawl/internal/markdown"
 	"github.com/picocrawl/picocrawl/internal/parser"
-	"github.com/picocrawl/picocrawl/internal/storage"
 )
 
 func newExtractCmd() *cobra.Command {
@@ -41,8 +40,7 @@ func newExtractCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			home, _ := os.UserHomeDir()
-			st, err := storage.Open(filepath.Join(home, ".picocrawl", "picocrawl.db"))
+			st, err := openStorage(cfg)
 			if err != nil {
 				return err
 			}

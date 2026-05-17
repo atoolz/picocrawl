@@ -13,6 +13,9 @@ import (
 type CDPOptions struct {
 	Endpoint string
 	Timeout  time.Duration
+	// AllowPrivateHosts disables the SSRF guard that blocks loopback,
+	// private, and link-local targets. Leave false on network surfaces.
+	AllowPrivateHosts bool
 }
 
 type CDP struct {
@@ -30,6 +33,11 @@ func NewCDP(opts CDPOptions) (*CDP, error) {
 }
 
 func (c *CDP) Fetch(ctx context.Context, url string, headers map[string]string) (engine.FetchedPage, error) {
+	if !c.opts.AllowPrivateHosts {
+		if err := screenHost(ctx, url); err != nil {
+			return engine.FetchedPage{}, err
+		}
+	}
 	allocCtx, cancelAlloc := chromedp.NewRemoteAllocator(ctx, c.opts.Endpoint)
 	defer cancelAlloc()
 	tCtx, cancel := chromedp.NewContext(allocCtx)
