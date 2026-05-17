@@ -22,12 +22,12 @@ import (
 
 func newCrawlCmd() *cobra.Command {
 	var (
-		cache       bool
-		timeout     time.Duration
-		userAgent   string
-		fromFile    string
-		outDir      string
-		concurrency int
+		cache        bool
+		timeout      time.Duration
+		userAgent    string
+		fromFile     string
+		outDir       string
+		concurrency  int
 		browserName  string
 		depth        int
 		sameDomain   bool

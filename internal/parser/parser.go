@@ -6,8 +6,8 @@ import (
 	"strings"
 
 	"github.com/PuerkitoBio/goquery"
-	readability "github.com/go-shiori/go-readability"
 	"github.com/andreahlert/picocrawl/internal/engine"
+	readability "github.com/go-shiori/go-readability"
 )
 
 // Parser extracts readable content and metadata from raw HTML.

@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/andreahlert/picocrawl/internal/engine"
+	"github.com/go-chi/chi/v5"
 )
 
 // RESTOptions configures the REST server.
@@ -31,8 +31,8 @@ func NewREST(eng *engine.Engine, opts RESTOptions) http.Handler {
 }
 
 const (
-	maxCrawlBody        = 1 << 20  // 1 MiB
-	maxBatchBody        = 8 << 20  // 8 MiB
+	maxCrawlBody        = 1 << 20 // 1 MiB
+	maxBatchBody        = 8 << 20 // 8 MiB
 	maxBatchURLs        = 10000
 	maxBatchConcurrency = 64
 )
