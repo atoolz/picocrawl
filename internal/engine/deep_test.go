@@ -26,7 +26,7 @@ func TestEngine_DeepCrawl(t *testing.T) {
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
 	e := newTestEngine(t)
-	rs, err := e.RunDeep(context.Background(), engine.Request{URL: srv.URL + "/", MaxDepth: 1, SameDomain: true, Cache: true})
+	_, rs, err := e.StartDeepRun(context.Background(), engine.Request{URL: srv.URL + "/", MaxDepth: 1, SameDomain: true, Cache: true})
 	if err != nil {
 		t.Fatal(err)
 	}
