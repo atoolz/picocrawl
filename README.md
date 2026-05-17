@@ -16,7 +16,7 @@ The script detects your OS and architecture, downloads the matching release
 binary, verifies its checksum, and installs it. Works on Linux and macOS:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/andreahlert/picocrawl/master/install.sh | sh
+curl -fsSL https://andreahlert.github.io/picocrawl/install.sh | sh
 ```
 
 It installs to `/usr/local/bin` when writable, otherwise `~/.local/bin`.

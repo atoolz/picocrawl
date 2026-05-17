@@ -13,7 +13,7 @@ OS and architecture, downloads the matching release binary, verifies its
 checksum, and installs it.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/andreahlert/picocrawl/master/install.sh | sh
+curl -fsSL https://andreahlert.github.io/picocrawl/install.sh | sh
 ```
 
 The binary goes to `/usr/local/bin` when that directory is writable, otherwise

@@ -22,6 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Publish install script
+        run: cp install.sh site/public/install.sh
       - uses: withastro/action@v3
         with:
           path: ./site

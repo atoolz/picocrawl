@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1200px; height: 630px; }
+  body {
+    background: #070b07;
+    background-image: repeating-linear-gradient(
+      0deg,
+      rgba(0,0,0,0) 0, rgba(0,0,0,0) 2px, rgba(0,20,0,0.35) 3px
+    );
+    font-family: 'JetBrains Mono', ui-monospace, 'DejaVu Sans Mono', Menlo, Consolas, monospace;
+    color: #bcdcbc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .card {
+    width: 1080px;
+    border: 1px solid #243a24;
+    background: #050805;
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    border-bottom: 1px solid #1d2e1d;
+    background: #0a0f0a;
+  }
+  .dot { width: 12px; height: 12px; border-radius: 50%; }
+  .dot.r { background: #ff5f56; }
+  .dot.y { background: #ffbd2e; }
+  .dot.g { background: #27c93f; }
+  .bar .path { margin-left: 10px; color: #6f8c6f; font-size: 15px; }
+  .body { padding: 34px 40px 40px; }
+  .title {
+    font-size: 92px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #dff5df;
+    text-shadow: 0 0 22px rgba(125,255,142,0.35);
+  }
+  .title .prompt { color: #ffb000; }
+  .tagline { font-size: 26px; color: #9ec29e; margin-top: 6px; }
+  .term { margin-top: 30px; font-size: 21px; line-height: 1.7; }
+  .term .cmd .prompt { color: #ffb000; }
+  .term .cmd { color: #dff5df; }
+  .term .out { color: #9ec29e; }
+  .term .out .lnk { color: #ffb000; }
+  .install {
+    margin-top: 28px;
+    font-size: 20px;
+    border: 1px solid #1d2e1d;
+    background: #142014;
+    padding: 12px 16px;
+    color: #ffd98a;
+  }
+  .install .prompt { color: #ffb000; }
+  .footer {
+    margin-top: 26px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 18px;
+    color: #6f8c6f;
+  }
+  .footer .url { color: #ffb000; }
+  .cur {
+    display: inline-block;
+    width: 0.6em; height: 1.05em;
+    background: #ffb000;
+    vertical-align: -0.18em;
+    margin-left: 2px;
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="bar">
+      <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+      <span class="path">~/picocrawl</span>
+    </div>
+    <div class="body">
+      <div class="title"><span class="prompt">$ </span>picocrawl</div>
+      <div class="tagline">The web, as Markdown. One static binary.</div>
+      <div class="term">
+        <div class="cmd"><span class="prompt">$ </span>picocrawl crawl https://example.com</div>
+        <div class="out"># Example Domain</div>
+        <div class="out">This domain is for use in documentation examples.</div>
+        <div class="out">[Learn more](<span class="lnk">https://iana.org/domains/example</span>)<span class="cur"></span></div>
+      </div>
+      <div class="install"><span class="prompt">$ </span>curl -fsSL andreahlert.github.io/picocrawl/install.sh | sh</div>
+      <div class="footer">
+        <span>CLI &middot; REST &middot; MCP &nbsp;|&nbsp; single static binary &nbsp;|&nbsp; no Python, no Docker</span>
+        <span class="url">andreahlert.github.io/picocrawl</span>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

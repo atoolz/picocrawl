@@ -2,6 +2,10 @@
 dist/
 # generated types
 .astro/
+# copied from repo root at build time (see .github/workflows/pages.yml)
+public/install.sh
+# launch card render
+launch.png
 
 # dependencies
 node_modules/
