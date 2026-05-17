@@ -89,15 +89,18 @@ func newCrawlCmd() *cobra.Command {
 				fmt.Fprint(cmd.OutOrStdout(), res.Markdown)
 				return nil
 			}
-			results, err := e.RunBatch(ctx, urls, engine.BatchOptions{Concurrency: concurrency, Cache: cache, UseBrowser: browserName})
-			if err != nil {
-				return err
-			}
+			results, _ := e.RunBatch(ctx, urls, engine.BatchOptions{Concurrency: concurrency, Cache: cache, UseBrowser: browserName})
+			var failed int
 			if outDir != "" {
 				if err := os.MkdirAll(outDir, 0o755); err != nil {
 					return err
 				}
 				for _, r := range results {
+					if r.Error != "" {
+						fmt.Fprintf(cmd.ErrOrStderr(), "failed: %s: %s\n", r.URL, r.Error)
+						failed++
+						continue
+					}
 					sum := sha256.Sum256([]byte(r.URL))
 					name := hex.EncodeToString(sum[:]) + ".md"
 					if err := os.WriteFile(filepath.Join(outDir, name), []byte(r.Markdown), 0o644); err != nil {
@@ -107,8 +110,14 @@ func newCrawlCmd() *cobra.Command {
 			} else {
 				enc := json.NewEncoder(cmd.OutOrStdout())
 				for _, r := range results {
+					if r.Error != "" {
+						failed++
+					}
 					_ = enc.Encode(r)
 				}
+			}
+			if failed == len(results) {
+				return fmt.Errorf("all %d URLs failed", failed)
 			}
 			return nil
 		},

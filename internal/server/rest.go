@@ -63,11 +63,7 @@ func batchHandler(eng *engine.Engine) http.HandlerFunc {
 		}
 		w.Header().Set("Content-Type", "application/x-ndjson")
 		flusher, _ := w.(http.Flusher)
-		results, err := eng.RunBatch(r.Context(), req.URLs, engine.BatchOptions{Concurrency: req.Concurrency, Cache: true})
-		if err != nil {
-			http.Error(w, err.Error(), 500)
-			return
-		}
+		results, _ := eng.RunBatch(r.Context(), req.URLs, engine.BatchOptions{Concurrency: req.Concurrency, Cache: true})
 		enc := json.NewEncoder(w)
 		for _, res := range results {
 			_ = enc.Encode(res)

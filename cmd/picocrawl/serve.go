@@ -31,6 +31,16 @@ func newServeCmd() *cobra.Command {
 				return err
 			}
 			cfg := loadConfigOrEmpty()
+			if !cmd.Flags().Changed("auth-token") {
+				if v := os.Getenv("PICOCRAWL_TOKEN"); v != "" {
+					token = v
+				} else if cfg.Server.AuthToken != "" {
+					token = cfg.Server.AuthToken
+				}
+			}
+			if !cmd.Flags().Changed("bind") && cfg.Server.Bind != "" {
+				bind = cfg.Server.Bind
+			}
 			deps := engine.Deps{
 				HTTP:     fetcher.NewHTTP(fetcher.HTTPOptions{}),
 				Parser:   parser.New(),
@@ -62,7 +72,7 @@ func newServeCmd() *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&bind, "bind", ":8080", "address to bind")
-	cmd.Flags().StringVar(&token, "auth-token", os.Getenv("PICOCRAWL_TOKEN"), "bearer token")
+	cmd.Flags().StringVar(&token, "auth-token", "", "bearer token (overrides config and PICOCRAWL_TOKEN)")
 	cmd.Flags().StringVar(&browserName, "browser", "", "browser config name (cdp endpoint)")
 	return cmd
 }
