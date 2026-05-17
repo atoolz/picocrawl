@@ -22,7 +22,9 @@ func configPath() string {
 func loadConfigOrEmpty() *config.Config {
 	cfg, err := config.Load(configPath())
 	if err != nil || cfg == nil {
-		return &config.Config{}
+		// A malformed config falls back to seeded defaults rather than a
+		// bare zero value, so respect_robots stays true.
+		cfg, _ = config.Load("")
 	}
 	return cfg
 }

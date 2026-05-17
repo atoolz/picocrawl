@@ -108,7 +108,11 @@ storage:
 server:
   bind: ":8080"
   auth_token: $PICOCRAWL_TOKEN
+  tls_cert: /etc/picocrawl/cert.pem
+  tls_key: /etc/picocrawl/key.pem
 ```
+
+`respect_robots` defaults to `true`; set it to `false` only for hosts you own.
 
 Any value written as `$NAME` is resolved from the environment at load time, so
 secrets stay out of the file. Settings can also be overridden directly with
@@ -120,7 +124,7 @@ secrets stay out of the file. Settings can also be overridden directly with
 |---|---|---|
 | `crawl [url]` | Fetch a URL and print LLM-ready Markdown | `-f, --file`, `-o, --out`, `--browser`, `--cache`, `--concurrency`, `--timeout`, `--user-agent`, `--depth`, `--same-domain`, `--max-pages`, `--allow-private` |
 | `extract <url>` | Crawl a URL then extract structured JSON via an LLM and schema | `--schema` (required), `--llm` (default `openai`) |
-| `serve` | Run the REST API server | `--bind` (default `:8080`), `--auth-token`, `--browser` |
+| `serve` | Run the REST API server | `--bind` (default `:8080`), `--auth-token`, `--browser`, `--tls-cert`, `--tls-key` |
 | `mcp` | Run the MCP server over stdio | none |
 | `runs list` | List recent crawl runs | none |
 | `runs resume <run-id>` | Resume a tracked run from its pending URLs | none |
@@ -129,6 +133,10 @@ A deep crawl (`crawl --depth N`) is tracked as a run and capped at 200 pages by
 default; raise or lower the cap with `--max-pages`. The HTTP fetcher refuses
 loopback, private, and link-local addresses; pass `--allow-private` to crawl
 local services during development.
+
+`serve` speaks plain HTTP unless `--tls-cert` and `--tls-key` are both given,
+in which case it serves HTTPS directly. Without TLS, run it behind a
+TLS-terminating proxy so the bearer token is not sent in cleartext.
 
 Run `picocrawl <command> --help` for the full flag list.
 

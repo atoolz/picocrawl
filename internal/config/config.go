@@ -40,4 +40,6 @@ type Storage struct {
 type Server struct {
 	Bind      string `koanf:"bind"`
 	AuthToken string `koanf:"auth_token"`
+	TLSCert   string `koanf:"tls_cert"`
+	TLSKey    string `koanf:"tls_key"`
 }
