@@ -99,7 +99,7 @@ func TestCDPFetcher_E2E(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	f, err := NewCDP(CDPOptions{Endpoint: cdpEndpoint, Timeout: 25 * time.Second})
+	f, err := NewCDP(CDPOptions{Endpoint: cdpEndpoint, Timeout: 25 * time.Second, AllowPrivateHosts: true})
 	if err != nil {
 		t.Fatalf("NewCDP: %v", err)
 	}
@@ -132,7 +132,7 @@ func TestCDPFetcher_EngineE2E(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	cdp, err := NewCDP(CDPOptions{Endpoint: cdpEndpoint, Timeout: 25 * time.Second})
+	cdp, err := NewCDP(CDPOptions{Endpoint: cdpEndpoint, Timeout: 25 * time.Second, AllowPrivateHosts: true})
 	if err != nil {
 		t.Fatalf("NewCDP: %v", err)
 	}
@@ -156,5 +156,50 @@ func TestCDPFetcher_EngineE2E(t *testing.T) {
 	}
 	if !strings.Contains(res.Markdown, "dynamic content") {
 		t.Fatalf("partial markdown; got = %s", res.Markdown)
+	}
+}
+
+// TestCDPFetcher_E2E_BlocksPrivate proves the CDP SSRF guard refuses a
+// loopback target when AllowPrivateHosts is left false (the network-surface
+// default). The guard screens the URL before any browser navigation.
+func TestCDPFetcher_E2E_BlocksPrivate(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("ok"))
+	}))
+	defer srv.Close()
+
+	f, err := NewCDP(CDPOptions{Endpoint: cdpEndpoint, Timeout: 25 * time.Second})
+	if err != nil {
+		t.Fatalf("NewCDP: %v", err)
+	}
+	_, err = f.Fetch(context.Background(), srv.URL, nil)
+	if err == nil {
+		t.Fatal("expected CDP SSRF guard to block loopback target")
+	}
+	if !strings.Contains(err.Error(), "blocked non-public address") {
+		t.Fatalf("want blocked-address error, got: %v", err)
+	}
+}
+
+// TestCDPFetcher_E2E_InterceptorRenders proves that with the SSRF guard active
+// (AllowPrivateHosts false), the Fetch-domain request interceptor still lets a
+// public page render. This guards against the interceptor breaking navigation
+// by failing to continue legitimate requests.
+func TestCDPFetcher_E2E_InterceptorRenders(t *testing.T) {
+	startChrome(t)
+
+	f, err := NewCDP(CDPOptions{Endpoint: cdpEndpoint, Timeout: 25 * time.Second})
+	if err != nil {
+		t.Fatalf("NewCDP: %v", err)
+	}
+	page, err := f.Fetch(context.Background(), "https://example.com", nil)
+	if err != nil {
+		t.Fatalf("Fetch through interceptor: %v", err)
+	}
+	if page.Status != 200 {
+		t.Fatalf("status = %d, want 200", page.Status)
+	}
+	if !strings.Contains(string(page.Body), "Example Domain") {
+		t.Fatalf("page did not render through interceptor; body = %s", page.Body)
 	}
 }
