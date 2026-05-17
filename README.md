@@ -10,7 +10,29 @@ OpenAI-compatible LLM providers (no embedded model weights).
 
 ## Install
 
+### Install script (recommended)
+
+The script detects your OS and architecture, downloads the matching release
+binary, verifies its checksum, and installs it. Works on Linux and macOS:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/andreahlert/picocrawl/master/install.sh | sh
+```
+
+It installs to `/usr/local/bin` when writable, otherwise `~/.local/bin`.
+Override with `PICOCRAWL_INSTALL_DIR`, or pin a version with
+`PICOCRAWL_VERSION`.
+
+### Prebuilt binary
+
+Download the archive for your platform from the
+[releases page](https://github.com/andreahlert/picocrawl/releases), extract it,
+and put the `picocrawl` binary on your `PATH`. Windows builds are published as
+`.zip`.
+
 ### Go install
+
+If you have Go 1.26 or newer:
 
 ```sh
 go install github.com/andreahlert/picocrawl/cmd/picocrawl@latest
@@ -24,9 +46,9 @@ cd picocrawl
 make build        # produces bin/picocrawl
 ```
 
-### Homebrew / Scoop (planned)
+### Homebrew (planned)
 
-Package-manager installs land with the first tagged release. The intended form:
+A Homebrew tap is planned. The intended form:
 
 ```sh
 brew install andreahlert/tap/picocrawl   # planned

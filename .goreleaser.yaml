@@ -16,12 +16,14 @@ archives:
         formats: [zip]
 checksum:
   name_template: "checksums.txt"
-brews:
-  - repository:
-      owner: andreahlert
-      name: homebrew-tap
-    homepage: https://github.com/andreahlert/picocrawl
-    description: Tiny LLM-friendly web crawler
+# Homebrew tap is deferred until the andreahlert/homebrew-tap repo and the
+# HOMEBREW_TAP_GITHUB_TOKEN secret exist; re-enable this block then.
+# brews:
+#   - repository:
+#       owner: andreahlert
+#       name: homebrew-tap
+#     homepage: https://github.com/andreahlert/picocrawl
+#     description: Tiny LLM-friendly web crawler
 release:
   github:
     owner: andreahlert
