@@ -10,7 +10,7 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/picocrawl/picocrawl/internal/engine"
+	"github.com/andreahlert/picocrawl/internal/engine"
 )
 
 // SavePage upserts a crawled page into the pages table.

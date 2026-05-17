@@ -4,11 +4,11 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/picocrawl/picocrawl/internal/engine"
-	"github.com/picocrawl/picocrawl/internal/fetcher"
-	"github.com/picocrawl/picocrawl/internal/markdown"
-	"github.com/picocrawl/picocrawl/internal/parser"
-	"github.com/picocrawl/picocrawl/internal/storage"
+	"github.com/andreahlert/picocrawl/internal/engine"
+	"github.com/andreahlert/picocrawl/internal/fetcher"
+	"github.com/andreahlert/picocrawl/internal/markdown"
+	"github.com/andreahlert/picocrawl/internal/parser"
+	"github.com/andreahlert/picocrawl/internal/storage"
 )
 
 func newTestEngine(t *testing.T) *engine.Engine {

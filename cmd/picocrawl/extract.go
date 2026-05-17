@@ -9,13 +9,13 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/picocrawl/picocrawl/internal/config"
-	"github.com/picocrawl/picocrawl/internal/engine"
-	"github.com/picocrawl/picocrawl/internal/extractor"
-	"github.com/picocrawl/picocrawl/internal/fetcher"
-	"github.com/picocrawl/picocrawl/internal/llm"
-	"github.com/picocrawl/picocrawl/internal/markdown"
-	"github.com/picocrawl/picocrawl/internal/parser"
+	"github.com/andreahlert/picocrawl/internal/config"
+	"github.com/andreahlert/picocrawl/internal/engine"
+	"github.com/andreahlert/picocrawl/internal/extractor"
+	"github.com/andreahlert/picocrawl/internal/fetcher"
+	"github.com/andreahlert/picocrawl/internal/llm"
+	"github.com/andreahlert/picocrawl/internal/markdown"
+	"github.com/andreahlert/picocrawl/internal/parser"
 )
 
 func newExtractCmd() *cobra.Command {

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/picocrawl/picocrawl/internal/server"
+	"github.com/andreahlert/picocrawl/internal/server"
 )
 
 func TestHealthz(t *testing.T) {

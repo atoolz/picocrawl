@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/picocrawl/picocrawl/internal/engine"
+	"github.com/andreahlert/picocrawl/internal/engine"
 )
 
 func TestSaveAndGetPage(t *testing.T) {

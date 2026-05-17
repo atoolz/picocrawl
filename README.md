@@ -13,13 +13,13 @@ OpenAI-compatible LLM providers (no embedded model weights).
 ### Go install
 
 ```sh
-go install github.com/picocrawl/picocrawl/cmd/picocrawl@latest
+go install github.com/andreahlert/picocrawl/cmd/picocrawl@latest
 ```
 
 ### Build from source
 
 ```sh
-git clone https://github.com/picocrawl/picocrawl
+git clone https://github.com/andreahlert/picocrawl
 cd picocrawl
 make build        # produces bin/picocrawl
 ```
@@ -29,7 +29,7 @@ make build        # produces bin/picocrawl
 Package-manager installs land with the first tagged release. The intended form:
 
 ```sh
-brew install picocrawl/tap/picocrawl   # planned
+brew install andreahlert/tap/picocrawl   # planned
 ```
 
 ## Quick start
@@ -78,7 +78,7 @@ environment variable.
 
 ```yaml
 defaults:
-  user_agent: "picocrawl/0.x (+https://picocrawl.dev)"
+  user_agent: "picocrawl/0.x (+https://github.com/andreahlert/picocrawl)"
   timeout: 30s
   concurrency: 4
   cache: true

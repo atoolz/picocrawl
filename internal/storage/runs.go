@@ -6,7 +6,7 @@ import (
 	"encoding/hex"
 	"time"
 
-	"github.com/picocrawl/picocrawl/internal/engine"
+	"github.com/andreahlert/picocrawl/internal/engine"
 )
 
 func newRunID() string {

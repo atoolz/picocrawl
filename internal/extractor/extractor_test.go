@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/picocrawl/picocrawl/internal/extractor"
+	"github.com/andreahlert/picocrawl/internal/extractor"
 )
 
 type fakeLLM struct{ out string }

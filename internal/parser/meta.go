@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/PuerkitoBio/goquery"
-	"github.com/picocrawl/picocrawl/internal/engine"
+	"github.com/andreahlert/picocrawl/internal/engine"
 )
 
 // extractMeta parses HTML to extract title, lang, description, og:* properties,

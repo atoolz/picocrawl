@@ -8,7 +8,7 @@ import (
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
 
-	"github.com/picocrawl/picocrawl/internal/engine"
+	"github.com/andreahlert/picocrawl/internal/engine"
 )
 
 // NewMCP builds an MCP server exposing crawl_url, get_cached, and list_runs tools.

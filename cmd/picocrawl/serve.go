@@ -8,11 +8,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/picocrawl/picocrawl/internal/engine"
-	"github.com/picocrawl/picocrawl/internal/fetcher"
-	"github.com/picocrawl/picocrawl/internal/markdown"
-	"github.com/picocrawl/picocrawl/internal/parser"
-	"github.com/picocrawl/picocrawl/internal/server"
+	"github.com/andreahlert/picocrawl/internal/engine"
+	"github.com/andreahlert/picocrawl/internal/fetcher"
+	"github.com/andreahlert/picocrawl/internal/markdown"
+	"github.com/andreahlert/picocrawl/internal/parser"
+	"github.com/andreahlert/picocrawl/internal/server"
 )
 
 func newServeCmd() *cobra.Command {

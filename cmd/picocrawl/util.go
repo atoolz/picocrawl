@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/picocrawl/picocrawl/internal/config"
-	"github.com/picocrawl/picocrawl/internal/fetcher"
-	"github.com/picocrawl/picocrawl/internal/storage"
+	"github.com/andreahlert/picocrawl/internal/config"
+	"github.com/andreahlert/picocrawl/internal/fetcher"
+	"github.com/andreahlert/picocrawl/internal/storage"
 )
 
 func configPath() string {

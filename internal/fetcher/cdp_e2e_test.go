@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/picocrawl/picocrawl/internal/engine"
-	"github.com/picocrawl/picocrawl/internal/markdown"
-	"github.com/picocrawl/picocrawl/internal/parser"
+	"github.com/andreahlert/picocrawl/internal/engine"
+	"github.com/andreahlert/picocrawl/internal/markdown"
+	"github.com/andreahlert/picocrawl/internal/parser"
 )
 
 const cdpEndpoint = "http://localhost:9222"

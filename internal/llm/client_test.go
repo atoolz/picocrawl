@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/picocrawl/picocrawl/internal/llm"
+	"github.com/andreahlert/picocrawl/internal/llm"
 )
 
 func TestComplete(t *testing.T) {

@@ -18,11 +18,11 @@ checksum:
   name_template: "checksums.txt"
 brews:
   - repository:
-      owner: picocrawl
+      owner: andreahlert
       name: homebrew-tap
-    homepage: https://picocrawl.dev
+    homepage: https://github.com/andreahlert/picocrawl
     description: Tiny LLM-friendly web crawler
 release:
   github:
-    owner: picocrawl
+    owner: andreahlert
     name: picocrawl

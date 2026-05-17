@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/picocrawl/picocrawl/internal/config"
+	"github.com/andreahlert/picocrawl/internal/config"
 )
 
 func TestLoad_YAML(t *testing.T) {

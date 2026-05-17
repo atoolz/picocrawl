@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/picocrawl/picocrawl/internal/parser"
+	"github.com/andreahlert/picocrawl/internal/parser"
 )
 
 func TestConvert_Golden(t *testing.T) {
