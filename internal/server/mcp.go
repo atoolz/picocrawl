@@ -11,9 +11,9 @@ import (
 	"github.com/picocrawl/picocrawl/internal/engine"
 )
 
-// NewMCP builds an MCP server exposing crawl_url and get_cached tools.
-func NewMCP(eng *engine.Engine) *server.MCPServer {
-	s := server.NewMCPServer("picocrawl", "0.0.1", server.WithToolCapabilities(false))
+// NewMCP builds an MCP server exposing crawl_url, get_cached, and list_runs tools.
+func NewMCP(eng *engine.Engine, version string) *server.MCPServer {
+	s := server.NewMCPServer("picocrawl", version, server.WithToolCapabilities(false))
 
 	s.AddTool(
 		mcp.NewTool("crawl_url",
@@ -56,6 +56,20 @@ func NewMCP(eng *engine.Engine) *server.MCPServer {
 				return mcp.NewToolResultError(fmt.Sprintf("not in cache: %s", url)), nil
 			}
 			return mcp.NewToolResultText(res.Markdown), nil
+		},
+	)
+
+	s.AddTool(
+		mcp.NewTool("list_runs",
+			mcp.WithDescription("List recent tracked crawl runs, newest first."),
+		),
+		func(ctx context.Context, _ mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+			runs, err := eng.ListRuns(ctx)
+			if err != nil {
+				return mcp.NewToolResultError(err.Error()), nil
+			}
+			b, _ := json.Marshal(runs)
+			return mcp.NewToolResultText(string(b)), nil
 		},
 	)
 

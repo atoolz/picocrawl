@@ -70,3 +70,63 @@ func (s *Storage) FinishRun(ctx context.Context, runID, status string) error {
 		time.Now().Unix(), status, runID)
 	return err
 }
+
+const runInfoSelect = `SELECT r.id, r.started_at, COALESCE(r.finished_at,0), COALESCE(r.status,''),
+  (SELECT COUNT(*) FROM run_urls u WHERE u.run_id=r.id AND u.status='done'),
+  (SELECT COUNT(*) FROM run_urls u WHERE u.run_id=r.id)
+FROM runs r`
+
+func scanRunInfo(rows interface{ Scan(...any) error }) (engine.RunInfo, error) {
+	var ri engine.RunInfo
+	err := rows.Scan(&ri.ID, &ri.StartedAt, &ri.FinishedAt, &ri.Status, &ri.Done, &ri.Total)
+	return ri, err
+}
+
+func (s *Storage) ListRuns(ctx context.Context) ([]engine.RunInfo, error) {
+	rows, err := s.db.QueryContext(ctx, runInfoSelect+` ORDER BY r.started_at DESC LIMIT 50`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []engine.RunInfo
+	for rows.Next() {
+		ri, err := scanRunInfo(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, ri)
+	}
+	return out, rows.Err()
+}
+
+func (s *Storage) GetRun(ctx context.Context, runID string) (*engine.RunInfo, error) {
+	ri, err := scanRunInfo(s.db.QueryRowContext(ctx, runInfoSelect+` WHERE r.id=?`, runID))
+	if err != nil {
+		return nil, err
+	}
+	return &ri, nil
+}
+
+func (s *Storage) RunConfigJSON(ctx context.Context, runID string) (string, error) {
+	var cfg string
+	err := s.db.QueryRowContext(ctx, `SELECT COALESCE(config_json,'') FROM runs WHERE id=?`, runID).Scan(&cfg)
+	return cfg, err
+}
+
+func (s *Storage) RunURLsByStatus(ctx context.Context, runID, status string) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT url FROM run_urls WHERE run_id=? AND status=?`, runID, status)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var u string
+		if err := rows.Scan(&u); err != nil {
+			return nil, err
+		}
+		out = append(out, u)
+	}
+	return out, rows.Err()
+}

@@ -23,8 +23,49 @@ func NewREST(eng *engine.Engine, opts RESTOptions) http.Handler {
 		r.Use(bearerAuth(opts.AuthToken))
 		r.Post("/crawl", crawlHandler(eng))
 		r.Post("/crawl/batch", batchHandler(eng))
+		r.Get("/runs", listRunsHandler(eng))
+		r.Get("/runs/{id}", getRunHandler(eng))
+		r.Post("/runs/{id}/resume", resumeRunHandler(eng))
 	})
 	return r
+}
+
+func writeJSON(w http.ResponseWriter, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func listRunsHandler(eng *engine.Engine) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		runs, err := eng.ListRuns(r.Context())
+		if err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
+		writeJSON(w, runs)
+	}
+}
+
+func getRunHandler(eng *engine.Engine) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		run, err := eng.GetRun(r.Context(), chi.URLParam(r, "id"))
+		if err != nil {
+			http.Error(w, err.Error(), 404)
+			return
+		}
+		writeJSON(w, run)
+	}
+}
+
+func resumeRunHandler(eng *engine.Engine) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		results, err := eng.ResumeRun(r.Context(), chi.URLParam(r, "id"))
+		if err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
+		writeJSON(w, results)
+	}
 }
 
 func crawlHandler(eng *engine.Engine) http.HandlerFunc {

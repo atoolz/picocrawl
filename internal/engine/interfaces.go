@@ -32,4 +32,10 @@ type Storage interface {
 	AddRunURLs(ctx context.Context, runID string, urls []string, depth int) error
 	UpdateRunURL(ctx context.Context, runID, url, status, errMsg string) error
 	PendingRunURLs(ctx context.Context, runID string) ([]RunURL, error)
+	CreateRun(ctx context.Context, configJSON string) (string, error)
+	FinishRun(ctx context.Context, runID, status string) error
+	ListRuns(ctx context.Context) ([]RunInfo, error)
+	GetRun(ctx context.Context, runID string) (*RunInfo, error)
+	RunConfigJSON(ctx context.Context, runID string) (string, error)
+	RunURLsByStatus(ctx context.Context, runID, status string) ([]string, error)
 }

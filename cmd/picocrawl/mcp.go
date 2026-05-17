@@ -15,7 +15,7 @@ import (
 	"github.com/picocrawl/picocrawl/internal/storage"
 )
 
-func newMCPCmd() *cobra.Command {
+func newMCPCmd(version string) *cobra.Command {
 	return &cobra.Command{
 		Use:   "mcp",
 		Short: "Run MCP server over stdio",
@@ -31,7 +31,7 @@ func newMCPCmd() *cobra.Command {
 				Markdown: markdown.New(),
 				Storage:  st,
 			})
-			mcps := pcserver.NewMCP(e)
+			mcps := pcserver.NewMCP(e, version)
 			return server.ServeStdio(mcps)
 		},
 	}

@@ -30,6 +30,8 @@ func newCrawlCmd() *cobra.Command {
 		outDir      string
 		concurrency int
 		browserName string
+		depth       int
+		sameDomain  bool
 	)
 	cmd := &cobra.Command{
 		Use:   "crawl [url]",
@@ -81,6 +83,35 @@ func newCrawlCmd() *cobra.Command {
 			if len(urls) == 0 {
 				return fmt.Errorf("no URLs provided")
 			}
+			if depth > 0 {
+				deepCtx, deepCancel := context.WithTimeout(cmd.Context(), 10*time.Minute)
+				defer deepCancel()
+				runID, results, err := e.StartDeepRun(deepCtx, engine.Request{
+					URL: urls[0], MaxDepth: depth, SameDomain: sameDomain, Cache: cache, UseBrowser: browserName,
+				})
+				if err != nil {
+					return err
+				}
+				fmt.Fprintf(cmd.ErrOrStderr(), "run %s: crawled %d pages\n", runID, len(results))
+				if outDir != "" {
+					if err := os.MkdirAll(outDir, 0o755); err != nil {
+						return err
+					}
+					for _, r := range results {
+						sum := sha256.Sum256([]byte(r.URL))
+						name := hex.EncodeToString(sum[:]) + ".md"
+						if err := os.WriteFile(filepath.Join(outDir, name), []byte(r.Markdown), 0o644); err != nil {
+							return err
+						}
+					}
+				} else {
+					enc := json.NewEncoder(cmd.OutOrStdout())
+					for _, r := range results {
+						_ = enc.Encode(r)
+					}
+				}
+				return nil
+			}
 			if len(urls) == 1 && outDir == "" {
 				res, err := e.Run(ctx, engine.Request{URL: urls[0], Cache: cache, UseBrowser: browserName})
 				if err != nil {
@@ -129,6 +160,8 @@ func newCrawlCmd() *cobra.Command {
 	cmd.Flags().StringVarP(&outDir, "out", "o", "", "write each URL to <out>/<sha256>.md")
 	cmd.Flags().IntVar(&concurrency, "concurrency", 4, "worker pool size")
 	cmd.Flags().StringVar(&browserName, "browser", "", "browser config name (cdp endpoint)")
+	cmd.Flags().IntVar(&depth, "depth", 0, "deep-crawl depth (0 = single page)")
+	cmd.Flags().BoolVar(&sameDomain, "same-domain", false, "deep crawl: stay on the root domain")
 	return cmd
 }
 
