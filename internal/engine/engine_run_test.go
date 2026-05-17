@@ -23,7 +23,7 @@ func TestEngine_Run_HTTP(t *testing.T) {
 	s, _ := storage.Open(filepath.Join(t.TempDir(), "e.db"))
 	defer s.Close()
 	e := engine.New(engine.Deps{
-		HTTP:     fetcher.NewHTTP(fetcher.HTTPOptions{}),
+		HTTP:     fetcher.NewHTTP(fetcher.HTTPOptions{AllowPrivateHosts: true}),
 		Parser:   parser.New(),
 		Markdown: markdown.New(),
 		Storage:  s,

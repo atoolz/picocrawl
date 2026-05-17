@@ -25,8 +25,9 @@ func newMCPCmd(version string) *cobra.Command {
 			if err != nil {
 				return err
 			}
+			cfg := loadConfigOrEmpty()
 			e := engine.New(engine.Deps{
-				HTTP:     fetcher.NewHTTP(fetcher.HTTPOptions{}),
+				HTTP:     fetcher.NewHTTP(httpOptions(cfg, false)),
 				Parser:   parser.New(),
 				Markdown: markdown.New(),
 				Storage:  st,

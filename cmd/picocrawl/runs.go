@@ -24,8 +24,9 @@ func openEngine() (*engine.Engine, *storage.Storage, error) {
 	if err != nil {
 		return nil, nil, err
 	}
+	cfg := loadConfigOrEmpty()
 	e := engine.New(engine.Deps{
-		HTTP:     fetcher.NewHTTP(fetcher.HTTPOptions{}),
+		HTTP:     fetcher.NewHTTP(httpOptions(cfg, false)),
 		Parser:   parser.New(),
 		Markdown: markdown.New(),
 		Storage:  st,

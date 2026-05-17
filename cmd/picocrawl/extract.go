@@ -48,7 +48,7 @@ func newExtractCmd() *cobra.Command {
 			}
 			defer st.Close()
 			e := engine.New(engine.Deps{
-				HTTP:     fetcher.NewHTTP(fetcher.HTTPOptions{}),
+				HTTP:     fetcher.NewHTTP(httpOptions(cfg, false)),
 				Parser:   parser.New(),
 				Markdown: markdown.New(),
 				Storage:  st,

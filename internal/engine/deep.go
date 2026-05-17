@@ -5,11 +5,23 @@ import (
 	"net/url"
 )
 
+// defaultMaxPages bounds a deep crawl when Request.MaxPages is unset, so a
+// cross-domain crawl cannot run away enqueueing the whole web.
+const defaultMaxPages = 200
+
+func pageCap(n int) int {
+	if n <= 0 {
+		return defaultMaxPages
+	}
+	return n
+}
+
 func (e *Engine) RunDeep(ctx context.Context, root Request) ([]Result, error) {
 	base, err := url.Parse(root.URL)
 	if err != nil {
 		return nil, err
 	}
+	limit := pageCap(root.MaxPages)
 	seen := map[string]bool{root.URL: true}
 	queue := []struct {
 		URL   string
@@ -17,6 +29,9 @@ func (e *Engine) RunDeep(ctx context.Context, root Request) ([]Result, error) {
 	}{{root.URL, 0}}
 	var out []Result
 	for len(queue) > 0 {
+		if len(out) >= limit {
+			break
+		}
 		head := queue[0]
 		queue = queue[1:]
 		res, err := e.Run(ctx, Request{URL: head.URL, Cache: root.Cache, UseBrowser: root.UseBrowser})
@@ -52,6 +67,8 @@ func (e *Engine) RunDeepTracked(ctx context.Context, runID string, root Request)
 		return err
 	}
 	base, _ := url.Parse(root.URL)
+	limit := pageCap(root.MaxPages)
+	crawled := 0
 	for {
 		pending, err := e.deps.Storage.PendingRunURLs(ctx, runID)
 		if err != nil || len(pending) == 0 {
@@ -64,6 +81,10 @@ func (e *Engine) RunDeepTracked(ctx context.Context, runID string, root Request)
 			continue
 		}
 		_ = e.deps.Storage.UpdateRunURL(ctx, runID, cur.URL, "done", "")
+		crawled++
+		if crawled >= limit {
+			return nil
+		}
 		if cur.Depth >= root.MaxDepth {
 			continue
 		}

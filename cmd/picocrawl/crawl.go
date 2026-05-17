@@ -29,9 +29,11 @@ func newCrawlCmd() *cobra.Command {
 		fromFile    string
 		outDir      string
 		concurrency int
-		browserName string
-		depth       int
-		sameDomain  bool
+		browserName  string
+		depth        int
+		sameDomain   bool
+		maxPages     int
+		allowPrivate bool
 	)
 	cmd := &cobra.Command{
 		Use:   "crawl [url]",
@@ -47,8 +49,15 @@ func newCrawlCmd() *cobra.Command {
 			}
 			defer st.Close()
 			cfg := loadConfigOrEmpty()
+			hopts := httpOptions(cfg, allowPrivate)
+			if cmd.Flags().Changed("user-agent") {
+				hopts.UserAgent = userAgent
+			}
+			if cmd.Flags().Changed("timeout") {
+				hopts.Timeout = timeout
+			}
 			deps := engine.Deps{
-				HTTP:     fetcher.NewHTTP(fetcher.HTTPOptions{UserAgent: userAgent, Timeout: timeout}),
+				HTTP:     fetcher.NewHTTP(hopts),
 				Parser:   parser.New(),
 				Markdown: markdown.New(),
 				Storage:  st,
@@ -87,7 +96,7 @@ func newCrawlCmd() *cobra.Command {
 				deepCtx, deepCancel := context.WithTimeout(cmd.Context(), 10*time.Minute)
 				defer deepCancel()
 				runID, results, err := e.StartDeepRun(deepCtx, engine.Request{
-					URL: urls[0], MaxDepth: depth, SameDomain: sameDomain, Cache: cache, UseBrowser: browserName,
+					URL: urls[0], MaxDepth: depth, SameDomain: sameDomain, Cache: cache, UseBrowser: browserName, MaxPages: maxPages,
 				})
 				if err != nil {
 					return err
@@ -162,6 +171,8 @@ func newCrawlCmd() *cobra.Command {
 	cmd.Flags().StringVar(&browserName, "browser", "", "browser config name (cdp endpoint)")
 	cmd.Flags().IntVar(&depth, "depth", 0, "deep-crawl depth (0 = single page)")
 	cmd.Flags().BoolVar(&sameDomain, "same-domain", false, "deep crawl: stay on the root domain")
+	cmd.Flags().IntVar(&maxPages, "max-pages", 0, "deep crawl: max pages to fetch (0 = default cap)")
+	cmd.Flags().BoolVar(&allowPrivate, "allow-private", false, "allow crawling loopback/private addresses")
 	return cmd
 }
 

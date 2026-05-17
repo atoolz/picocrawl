@@ -10,7 +10,7 @@ OpenAI-compatible LLM providers (no embedded model weights).
 
 ## Install
 
-### Go install (works today)
+### Go install
 
 ```sh
 go install github.com/picocrawl/picocrawl/cmd/picocrawl@latest
@@ -118,11 +118,17 @@ secrets stay out of the file. Settings can also be overridden directly with
 
 | Command | Description | Key flags |
 |---|---|---|
-| `crawl [url]` | Fetch a URL and print LLM-ready Markdown | `-f, --file`, `-o, --out`, `--browser`, `--cache`, `--concurrency`, `--timeout`, `--user-agent` |
+| `crawl [url]` | Fetch a URL and print LLM-ready Markdown | `-f, --file`, `-o, --out`, `--browser`, `--cache`, `--concurrency`, `--timeout`, `--user-agent`, `--depth`, `--same-domain`, `--max-pages`, `--allow-private` |
 | `extract <url>` | Crawl a URL then extract structured JSON via an LLM and schema | `--schema` (required), `--llm` (default `openai`) |
 | `serve` | Run the REST API server | `--bind` (default `:8080`), `--auth-token`, `--browser` |
 | `mcp` | Run the MCP server over stdio | none |
 | `runs list` | List recent crawl runs | none |
+| `runs resume <run-id>` | Resume a tracked run from its pending URLs | none |
+
+A deep crawl (`crawl --depth N`) is tracked as a run and capped at 200 pages by
+default; raise or lower the cap with `--max-pages`. The HTTP fetcher refuses
+loopback, private, and link-local addresses; pass `--allow-private` to crawl
+local services during development.
 
 Run `picocrawl <command> --help` for the full flag list.
 
@@ -131,13 +137,18 @@ Run `picocrawl <command> --help` for the full flag list.
 The server is built on a chi router. Routes under `/v1` are protected by bearer
 auth when an auth token is set (via `--auth-token` or `server.auth_token`);
 requests must then send `Authorization: Bearer <token>`. With no token
-configured, `/v1` routes are open.
+configured, `/v1` routes are open, and `serve` prints a warning when it binds a
+non-loopback address without a token. The fetcher refuses loopback, private,
+and link-local targets, so the server cannot be used as an SSRF proxy.
 
 | Method | Path | Notes |
 |---|---|---|
 | `GET` | `/healthz` | Liveness check, returns `200` |
-| `POST` | `/v1/crawl` | Crawl one URL. Body: `{"url", "browser", "depth", "same_domain"}`. Returns a JSON crawl result |
+| `POST` | `/v1/crawl` | Crawl one URL. Body: `{"url", "browser", "depth", "same_domain", "max_pages"}`. Returns a JSON crawl result |
 | `POST` | `/v1/crawl/batch` | Crawl many URLs. Body: `{"urls", "concurrency"}`. Streams newline-delimited JSON (`application/x-ndjson`) |
+| `GET` | `/v1/runs` | List recent tracked crawl runs |
+| `GET` | `/v1/runs/{id}` | Fetch a single run by id |
+| `POST` | `/v1/runs/{id}/resume` | Resume a run from its pending URLs |
 
 ## MCP usage
 
@@ -147,12 +158,13 @@ Start the MCP server over stdio:
 picocrawl mcp
 ```
 
-It exposes two tools:
+It exposes three tools:
 
-- `crawl_url` — fetch a URL and return LLM-ready Markdown. Parameters: `url`
+- `crawl_url`, fetch a URL and return LLM-ready Markdown. Parameters: `url`
   (required), `browser`, `depth`.
-- `get_cached` — return cached Markdown for a URL if present. Parameter: `url`
+- `get_cached`, return cached Markdown for a URL if present. Parameter: `url`
   (required).
+- `list_runs`, list recent tracked crawl runs, newest first. No parameters.
 
 ## License
 

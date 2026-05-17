@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"sync"
@@ -16,12 +17,17 @@ import (
 )
 
 type HTTPOptions struct {
-	UserAgent     string
-	UserAgents    []string
-	Timeout       time.Duration
-	RatePerHost   float64
+	UserAgent string
+	// UserAgents, when non-empty, are rotated per request.
+	UserAgents  []string
+	Timeout     time.Duration
+	RatePerHost float64
+	// RespectRobots enables robots.txt checks before fetching.
 	RespectRobots bool
 	MaxBodyBytes  int64
+	// AllowPrivateHosts disables the SSRF guard that blocks loopback,
+	// private, and link-local addresses. Leave false on network surfaces.
+	AllowPrivateHosts bool
 }
 
 const defaultMaxBodyBytes = 10 << 20 // 10 MiB
@@ -45,7 +51,64 @@ func NewHTTP(opts HTTPOptions) *HTTP {
 	if opts.MaxBodyBytes <= 0 {
 		opts.MaxBodyBytes = defaultMaxBodyBytes
 	}
-	return &HTTP{opts: opts, cli: &http.Client{Timeout: opts.Timeout}}
+	h := &HTTP{opts: opts}
+	h.cli = &http.Client{
+		Timeout: opts.Timeout,
+		Transport: &http.Transport{
+			Proxy:                 http.ProxyFromEnvironment,
+			DialContext:           h.dialContext,
+			ForceAttemptHTTP2:     true,
+			MaxIdleConns:          100,
+			IdleConnTimeout:       90 * time.Second,
+			TLSHandshakeTimeout:   10 * time.Second,
+			ExpectContinueTimeout: time.Second,
+		},
+	}
+	return h
+}
+
+// dialContext resolves the target host and refuses to connect to loopback,
+// private, or link-local addresses unless AllowPrivateHosts is set. It dials
+// the validated IP directly, so the guard also covers redirect hops and DNS
+// rebinding. This is the SSRF defense for the REST and MCP surfaces.
+func (h *HTTP) dialContext(ctx context.Context, network, addr string) (net.Conn, error) {
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return nil, err
+	}
+	ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
+	if err != nil {
+		return nil, err
+	}
+	if len(ips) == 0 {
+		return nil, fmt.Errorf("no addresses for host %s", host)
+	}
+	if !h.opts.AllowPrivateHosts {
+		for _, ip := range ips {
+			if isBlockedIP(ip.IP) {
+				return nil, fmt.Errorf("blocked non-public address %s for host %s", ip.IP, host)
+			}
+		}
+	}
+	d := &net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}
+	var lastErr error
+	for _, ip := range ips {
+		conn, err := d.DialContext(ctx, network, net.JoinHostPort(ip.IP.String(), port))
+		if err == nil {
+			return conn, nil
+		}
+		lastErr = err
+	}
+	return nil, lastErr
+}
+
+// isBlockedIP reports whether ip is loopback, private, link-local, multicast,
+// or unspecified, the address ranges an SSRF attacker would target.
+func isBlockedIP(ip net.IP) bool {
+	return ip.IsLoopback() || ip.IsPrivate() ||
+		ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() ||
+		ip.IsInterfaceLocalMulticast() || ip.IsMulticast() ||
+		ip.IsUnspecified()
 }
 
 func (h *HTTP) pickUA() string {
@@ -106,7 +169,7 @@ func (h *HTTP) allowed(ctx context.Context, target string) bool {
 	if path == "" {
 		path = "/"
 	}
-	group := data.FindGroup("*")
+	group := data.FindGroup(h.pickUA())
 	if group == nil {
 		return true
 	}

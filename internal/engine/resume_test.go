@@ -39,7 +39,7 @@ func TestEngine_ResumeRun(t *testing.T) {
 	}
 	defer st.Close()
 	e := engine.New(engine.Deps{
-		HTTP:     fetcher.NewHTTP(fetcher.HTTPOptions{}),
+		HTTP:     fetcher.NewHTTP(fetcher.HTTPOptions{AllowPrivateHosts: true}),
 		Parser:   parser.New(),
 		Markdown: markdown.New(),
 		Storage:  st,
@@ -100,7 +100,7 @@ func TestEngine_RunDeepTracked_RespectsMaxDepth(t *testing.T) {
 	}
 	defer st.Close()
 	e := engine.New(engine.Deps{
-		HTTP:     fetcher.NewHTTP(fetcher.HTTPOptions{}),
+		HTTP:     fetcher.NewHTTP(fetcher.HTTPOptions{AllowPrivateHosts: true}),
 		Parser:   parser.New(),
 		Markdown: markdown.New(),
 		Storage:  st,

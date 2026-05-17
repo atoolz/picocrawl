@@ -19,7 +19,7 @@ func newTestEngine(t *testing.T) *engine.Engine {
 	}
 	t.Cleanup(func() { _ = s.Close() })
 	return engine.New(engine.Deps{
-		HTTP:     fetcher.NewHTTP(fetcher.HTTPOptions{}),
+		HTTP:     fetcher.NewHTTP(fetcher.HTTPOptions{AllowPrivateHosts: true}),
 		Parser:   parser.New(),
 		Markdown: markdown.New(),
 		Storage:  s,

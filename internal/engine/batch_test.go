@@ -25,7 +25,7 @@ func TestEngine_RunBatch(t *testing.T) {
 	s, _ := storage.Open(filepath.Join(t.TempDir(), "b.db"))
 	defer s.Close()
 	e := engine.New(engine.Deps{
-		HTTP:     fetcher.NewHTTP(fetcher.HTTPOptions{}),
+		HTTP:     fetcher.NewHTTP(fetcher.HTTPOptions{AllowPrivateHosts: true}),
 		Parser:   parser.New(),
 		Markdown: markdown.New(),
 		Storage:  s,

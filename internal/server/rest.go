@@ -75,13 +75,14 @@ func crawlHandler(eng *engine.Engine) http.HandlerFunc {
 			Browser    string `json:"browser"`
 			Depth      int    `json:"depth"`
 			SameDomain bool   `json:"same_domain"`
+			MaxPages   int    `json:"max_pages"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			http.Error(w, err.Error(), 400)
 			return
 		}
 		res, err := eng.Run(r.Context(), engine.Request{
-			URL: req.URL, UseBrowser: req.Browser, MaxDepth: req.Depth, SameDomain: req.SameDomain, Cache: true,
+			URL: req.URL, UseBrowser: req.Browser, MaxDepth: req.Depth, SameDomain: req.SameDomain, MaxPages: req.MaxPages, Cache: true,
 		})
 		if err != nil {
 			http.Error(w, err.Error(), 500)

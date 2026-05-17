@@ -8,7 +8,9 @@ type Request struct {
 	Cache      bool
 	MaxDepth   int
 	SameDomain bool
-	Headers    map[string]string
+	// MaxPages caps total pages fetched by a deep crawl. 0 uses the default.
+	MaxPages int
+	Headers  map[string]string
 }
 
 type Result struct {

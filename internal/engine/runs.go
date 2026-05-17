@@ -19,6 +19,7 @@ type deepRunConfig struct {
 	URL        string `json:"url"`
 	MaxDepth   int    `json:"max_depth"`
 	SameDomain bool   `json:"same_domain"`
+	MaxPages   int    `json:"max_pages"`
 	UseBrowser string `json:"use_browser"`
 	Cache      bool   `json:"cache"`
 }
@@ -28,7 +29,7 @@ type deepRunConfig struct {
 func (e *Engine) StartDeepRun(ctx context.Context, root Request) (string, []Result, error) {
 	cfgJSON, _ := json.Marshal(deepRunConfig{
 		URL: root.URL, MaxDepth: root.MaxDepth, SameDomain: root.SameDomain,
-		UseBrowser: root.UseBrowser, Cache: root.Cache,
+		MaxPages: root.MaxPages, UseBrowser: root.UseBrowser, Cache: root.Cache,
 	})
 	runID, err := e.deps.Storage.CreateRun(ctx, string(cfgJSON))
 	if err != nil {
@@ -50,7 +51,7 @@ func (e *Engine) ResumeRun(ctx context.Context, runID string) ([]Result, error) 
 	}
 	return e.runTracked(ctx, runID, Request{
 		URL: cfg.URL, MaxDepth: cfg.MaxDepth, SameDomain: cfg.SameDomain,
-		UseBrowser: cfg.UseBrowser, Cache: cfg.Cache,
+		MaxPages: cfg.MaxPages, UseBrowser: cfg.UseBrowser, Cache: cfg.Cache,
 	})
 }
 

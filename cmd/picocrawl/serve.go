@@ -42,7 +42,7 @@ func newServeCmd() *cobra.Command {
 				bind = cfg.Server.Bind
 			}
 			deps := engine.Deps{
-				HTTP:     fetcher.NewHTTP(fetcher.HTTPOptions{}),
+				HTTP:     fetcher.NewHTTP(httpOptions(cfg, false)),
 				Parser:   parser.New(),
 				Markdown: markdown.New(),
 				Storage:  st,
@@ -67,6 +67,10 @@ func newServeCmd() *cobra.Command {
 			e := engine.New(deps)
 			handler := server.NewREST(e, server.RESTOptions{AuthToken: token})
 			srv := &http.Server{Addr: bind, Handler: handler, ReadHeaderTimeout: 5 * time.Second}
+			if token == "" && !isLoopbackBind(bind) {
+				fmt.Fprintf(cmd.ErrOrStderr(),
+					"WARNING: serving on %s with no auth token; /v1 routes are publicly open. Set --auth-token or server.auth_token.\n", bind)
+			}
 			fmt.Fprintf(cmd.OutOrStdout(), "picocrawl serve on %s\n", bind)
 			return srv.ListenAndServe()
 		},
